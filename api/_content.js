@@ -13,30 +13,28 @@ const monthKey = now => kst(now).toISOString().slice(0, 7);                     
 const nextDayAt = now => { const d = kst(now); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - 9 * HOUR; };
 const hash = s => { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const ELK = G.ELEM_KEYS;
 
 // ───────── 27 시간대별 출몰 ─────────
 const SLOTS = [
-  { k: 'dawn', ko: '새벽', from: 0, to: 6, els: ['shadow', 'arcane'], txt: '어둠·비전 몬스터가 자주 나옴 · 희귀 재료 확률 +20% · 변종 +2%p', exp: 1, gold: 1, rare: 1.2, variant: 0.02 },
-  { k: 'morning', ko: '아침', from: 6, to: 12, els: ['holy', 'water'], txt: '신성·물 몬스터가 자주 나옴 · 조사 재료 1개 더', exp: 1, gold: 1, survey: 1 },
-  { k: 'day', ko: '낮', from: 12, to: 18, els: ['fire', 'earth', 'blast'], txt: '화염·대지·폭발 몬스터가 자주 나옴 · 토벌 골드 +10%', exp: 1, gold: 1.1 },
-  { k: 'night', ko: '밤', from: 18, to: 24, els: ['lightning', 'poison', 'ice'], txt: '번개·독·빙결 몬스터가 자주 나옴 · 토벌 경험치 +10% · 붉은 월어 낚시', exp: 1.1, gold: 1 },
+  { k: 'dawn', ko: '새벽', from: 0, to: 6, txt: '희귀 재료 확률 +20%', exp: 1, gold: 1, rare: 1.2 },
+  { k: 'morning', ko: '아침', from: 6, to: 12, txt: '조사 재료 1개 더', exp: 1, gold: 1, survey: 1 },
+  { k: 'day', ko: '낮', from: 12, to: 18, txt: '토벌 골드 +10%', exp: 1, gold: 1.1 },
+  { k: 'night', ko: '밤', from: 18, to: 24, txt: '토벌 경험치 +10% · 붉은 월어 낚시', exp: 1.1, gold: 1 },
 ];
 const DAYS = [      // 0 = 일요일
-  { ko: '일', els: ['holy', 'shadow'], txt: '강화 성공률 +5%p', enhance: 0.05 },
-  { ko: '월', els: ['earth'], txt: '출석 골드 2배', attendGold: 2 },
-  { ko: '화', els: ['fire'], txt: '장비 수리비 -30%', repair: 0.7 },
-  { ko: '수', els: ['water'], txt: '조사 재료 2배', surveyMul: 2 },
-  { ko: '목', els: ['lightning'], txt: '적월문 재출발 대기 절반', gateCd: 0.5 },
-  { ko: '금', els: ['poison'], txt: '오염도 증가 -20%', taintRes: 20 },
-  { ko: '토', els: ['ice', 'blast'], txt: '토벌 경험치 +20%', exp: 1.2 },
+  { ko: '일', txt: '강화 성공률 +5%p', enhance: 0.05 },
+  { ko: '월', txt: '출석 골드 2배', attendGold: 2 },
+  { ko: '화', txt: '장비 수리비 -30%', repair: 0.7 },
+  { ko: '수', txt: '조사 재료 2배', surveyMul: 2 },
+  { ko: '목', txt: '적월문 재출발 대기 절반', gateCd: 0.5 },
+  { ko: '금', txt: '오염도 증가 -20%', taintRes: 20 },
+  { ko: '토', txt: '토벌 경험치 +20%', exp: 1.2 },
 ];
 function timeMod(now) {
   const d = kst(now), h = d.getUTCHours(), slot = SLOTS.find(s => h >= s.from && h < s.to), day = DAYS[d.getUTCDay()];
-  const els = Array.from(new Set(slot.els.concat(day.els)));
   return {
-    slot: slot.k, slotKo: slot.ko, dayKo: day.ko, els, slotTxt: slot.txt, dayTxt: day.txt,
-    exp: slot.exp * (day.exp || 1), gold: slot.gold, rare: slot.rare || 1, variant: slot.variant || 0, survey: (slot.survey || 0), surveyMul: day.surveyMul || 1,
+    slot: slot.k, slotKo: slot.ko, dayKo: day.ko, slotTxt: slot.txt, dayTxt: day.txt,
+    exp: slot.exp * (day.exp || 1), gold: slot.gold, rare: slot.rare || 1, survey: (slot.survey || 0), surveyMul: day.surveyMul || 1,
     repair: day.repair || 1, gateCd: day.gateCd || 1, taintRes: day.taintRes || 0, enhance: day.enhance || 0, attendGold: day.attendGold || 1, night: slot.k === 'night', dawn: slot.k === 'dawn',
   };
 }
@@ -66,30 +64,26 @@ const ABYSS_TITLE = 'abyss_walker';
 // ───────── 17 칭호 ─────────
 // tier: c 일반 · r 희귀 · e 영웅 · l 전설 / hidden: 조건을 알려 주지 않음
 const TITLES = [
-  { id: 'mg_grad', name: '마법 학교 졸업생', tier: 'e', hidden: 1, how: '마법 학교 4과목 모두 수료 (마법소녀 이벤트)' },
-  { id: 'mg_mirror', name: '거울을 넘은 자', tier: 'r', hidden: 1, how: '거울 나라의 나를 4번 쓰러뜨림 (마법소녀 이벤트)' },
+  { id: 'mg_grad', name: '마법 학교 졸업생', tier: 'e', hidden: 1, how: '마법 학교 4과목 모두 수료 (지난 마법소녀 이벤트 · 이제 얻을 수 없음)' },
+  { id: 'mg_mirror', name: '거울을 넘은 자', tier: 'r', hidden: 1, how: '거울 나라의 나를 4번 쓰러뜨림 (지난 마법소녀 이벤트 · 이제 얻을 수 없음)' },
   { id: 'close_call', name: '아슬아슬한 자', tier: 'r', hidden: 1, how: '체력 5% 이하로 턴제 전투 승리' },
   { id: 'taint_edge', name: '오염의 끝', tier: 'e', hidden: 1, how: '오염도 90% 이상에서 토벌 성공' },
-  { id: 'weak_hunter', name: '약점 사냥꾼', tier: 'r', hidden: 1, how: '속성 약점 공격 100회', counter: 'weak', need: 100 },
+  { id: 'weak_hunter', name: '약점 사냥꾼', tier: 'r', hidden: 1, how: '속성 약점 공격 100회 (지난 속성 전투 · 이제 얻을 수 없음)' },
   { id: 'escape', name: '도망의 달인', tier: 'c', hidden: 1, how: '턴제 전투 도주 30회 성공', counter: 'flee', need: 30 },
   { id: 'dawn', name: '새벽 헌터', tier: 'r', hidden: 1, how: '새벽 시간대에 토벌 50회', counter: 'dawn_kill', need: 50 },
   { id: 'world', name: '세계 여행자', tier: 'e', hidden: 1, how: '모든 나라에서 토벌 1회 이상' },
   { id: 'enh_addict', name: '강화 중독', tier: 'r', hidden: 1, how: '+10 강화 실패 10회', counter: 'enh10_fail', need: 10 },
-  { id: 'variant10', name: '변종 수집가', tier: 'e', hidden: 1, how: '희귀 변종 10종 처치' },
+  { id: 'variant10', name: '변종 수집가', tier: 'e', hidden: 1, how: '희귀 변종 10종 처치 (지난 변종 몬스터 · 이제 얻을 수 없음)' },
   { id: 'angler', name: '만선 어부', tier: 'l', hidden: 1, how: '전설 어종 낚기' },
   { id: 'regular', name: '개근 헌터', tier: 'e', hidden: 1, how: '출석 도장판 28칸 4번 완성' },
   { id: ABYSS_TITLE, name: '심연을 걸은 자', tier: 'l', how: '적월문 무한 심층 주간 1위 (한 주간)' },
 ];
 const TITLE_BY = new Map(TITLES.map(t => [t.id, t]));
 
-// ───────── 18 희귀 변종 ─────────
-// 변종은 속성 도감(affinity.js)의 10종 가운데 하나로 나옵니다: 속성 → 몬스터 이름 (마법소녀 이벤트 중에만)
-const VARIANT_SPECIES = { fire: '불꽃 정령', ice: '서리 결정', water: '심해 해파리', lightning: '뇌운', earth: '이끼 골렘', poison: '독 슬라임', blast: '봄버', holy: '세라핌', arcane: '떠도는 눈', shadow: '망령' };
-const VARIANT_BASE = 0.70, VARIANT_LUCK = 0.02,      // 출현 확률: 기본 70% · 행운 50 이상 +2%p (최대 100%)
-      VARIANT_MUL = 1.5, VARIANT_REWARD = 3, VARIANT_DROP = '변이의 비늘';
+const LEFTOVER_MAT = '변이의 비늘';      // 지난 변종 몬스터의 재료 (이제 새로 얻을 수 없지만 가진 것은 인벤토리에 그대로)
 
 // ───────── 20 요리 ─────────
-// eff: exp/gold = 비율(0.1 = +10%), luck/str/agi = 더하기, hpGuard/taintRes = %, elem = 속성 공격 피해 비율
+// eff: exp/gold = 비율(0.1 = +10%), luck/str/agi = 더하기, hpGuard/taintRes = %
 const COOK = [
   { id: 'c1', name: '야채 볶음', mats: { '약초': 2, '들꽃': 1, '소금': 1 }, eff: { exp: 0.1 }, min: 30, txt: '토벌 경험치 +10%', art: { s: 'plate', f: '#6aa84f', g: '#e07a3a' } },
   { id: 'c2', name: '산나물 주먹밥', mats: { '야생 열매': 2, '해초': 1, '소금': 1 }, eff: { luck: 5 }, min: 30, txt: '행운 +5', art: { s: 'onigiri', f: '#f6f4ee', g: '#2a4a2a' } },
@@ -97,7 +91,7 @@ const COOK = [
   { id: 'c4', name: '조개탕', mats: { '조개껍데기': 3, '해초': 1, '맑은 샘물': 1 }, eff: { hpGuard: 10 }, min: 60, txt: '체력 피해 -10%', art: { s: 'bowl', f: '#d8e8e0', g: '#e0b090' } },
   { id: 'c5', name: '구름 이슬 화채', mats: { '구름 이슬': 2, '들꽃': 2 }, eff: { agi: 6 }, min: 60, txt: '민첩 +6', art: { s: 'cup', f: '#a8d8f0', g: '#f08aa0' } },
   { id: 'c6', name: '매운탕', mats: { '민물 생선': 2, '독버섯': 1, '소금': 1 }, eff: { taintRes: 15 }, min: 60, txt: '오염도 증가 -15%', art: { s: 'pot', f: '#d0402a', g: '#7cbf5a' } },
-  { id: 'c7', name: '적월 생선구이', mats: { '붉은 월어': 1, '적월석 가루': 1, '소금': 1 }, eff: { elem: 0.15 }, min: 90, txt: '속성 공격 피해 +15%', art: { s: 'fishplate', f: '#b03040', g: '#1a1012' } },
+  { id: 'c7', name: '적월 생선구이', mats: { '붉은 월어': 1, '적월석 가루': 1, '소금': 1 }, eff: { str: 8 }, min: 90, txt: '근력 +8', art: { s: 'fishplate', f: '#b03040', g: '#1a1012' } },
   { id: 'c8', name: '심연 전골', mats: { [ABYSS_MAT]: 2, '심연의 주인': 1 }, eff: { exp: 0.2, gold: 0.2 }, min: 120, txt: '토벌 경험치·골드 +20%', art: { s: 'pot', f: '#5a3a9a', g: '#c0a0ff' } },
   // ── 추가 요리 30종 (상점 '요리 재료' 탭의 재료 + 채집 재료 + 물고기) ──
   { id: 'c9', name: '계란말이', mats: { '달걀': 3, '대파': 1, '소금': 1 }, eff: { exp: 0.08 }, min: 30, art: { s: 'plate', f: '#f2c94c', g: '#4caf50' } },
@@ -107,9 +101,9 @@ const COOK = [
   { id: 'c13', name: '닭꼬치', mats: { '닭고기': 2, '대파': 1, '간장': 1 }, eff: { agi: 6 }, min: 45, art: { s: 'skewer', f: '#c0703a', g: '#5aa04a' } },
   { id: 'c14', name: '감자전', mats: { '감자': 3, '밀가루': 1, '식용유': 1 }, eff: { luck: 4 }, min: 30, art: { s: 'pancake', f: '#e8c070', g: '#4caf50' } },
   { id: 'c15', name: '잔치국수', mats: { '국수 면': 2, '달걀': 1, '대파': 1, '간장': 1 }, eff: { exp: 0.1, gold: 0.05 }, min: 60, art: { s: 'noodle', f: '#f4ead0', g: '#f2c94c' } },
-  { id: 'c16', name: '해물파전', mats: { '밀가루': 2, '대파': 2, '오징어': 1, '달걀': 1 }, eff: { elem: 0.1 }, min: 60, art: { s: 'plate', f: '#d8a050', g: '#5aa04a' } },
+  { id: 'c16', name: '해물파전', mats: { '밀가루': 2, '대파': 2, '오징어': 1, '달걀': 1 }, eff: { str: 5 }, min: 60, art: { s: 'plate', f: '#d8a050', g: '#5aa04a' } },
   { id: 'c17', name: '고등어구이', mats: { '고등어': 1, '소금': 1, '식용유': 1 }, eff: { agi: 5, luck: 3 }, min: 45, art: { s: 'fishplate', f: '#8a9aa8', g: '#1a1012' } },
-  { id: 'c18', name: '오징어볶음', mats: { '오징어': 2, '고추장': 1, '양파': 1 }, eff: { str: 6, elem: 0.05 }, min: 60, art: { s: 'plate', f: '#e0603a', g: '#f4ead0' } },
+  { id: 'c18', name: '오징어볶음', mats: { '오징어': 2, '고추장': 1, '양파': 1 }, eff: { str: 8 }, min: 60, art: { s: 'plate', f: '#e0603a', g: '#f4ead0' } },
   { id: 'c19', name: '꽃게탕', mats: { '꽃게': 2, '된장': 1, '대파': 1, '맑은 샘물': 1 }, eff: { hpGuard: 12 }, min: 90, art: { s: 'pot', f: '#e0603a', g: '#e8a040' } },
   { id: 'c20', name: '참치 주먹밥', mats: { '쌀': 2, '김': 1, '참다랑어': 1 }, eff: { exp: 0.15 }, min: 90, art: { s: 'onigiri', f: '#f6f4ee', g: '#1f3a2a' } },
   { id: 'c21', name: '카레라이스', mats: { '쌀': 2, '카레 가루': 1, '감자': 1, '당근': 1, '돼지고기': 1 }, eff: { exp: 0.12, str: 4 }, min: 90, art: { s: 'rice', f: '#d4a020', g: '#e07a3a' } },
@@ -125,9 +119,9 @@ const COOK = [
   { id: 'c31', name: '두부조림', mats: { '두부': 2, '간장': 1, '고춧가루': 1, '마늘': 1 }, eff: { taintRes: 12 }, min: 60, art: { s: 'plate', f: '#d8a060', g: '#e0603a' } },
   { id: 'c32', name: '삼계탕', mats: { '닭고기': 3, '쌀': 1, '마늘': 2, '약초': 2 }, eff: { hpGuard: 15, str: 4 }, min: 120, art: { s: 'pot', f: '#f0e2c0', g: '#7cbf5a' } },
   { id: 'c33', name: '갈비찜', mats: { '소고기': 3, '간장': 2, '당근': 1, '감자': 1, '설탕': 1 }, eff: { str: 12 }, min: 120, art: { s: 'pot', f: '#7a3a22', g: '#e07a3a' } },
-  { id: 'c34', name: '메기 매운찜', mats: { '메기': 1, '고추장': 1, '대파': 1, '마늘': 1 }, eff: { elem: 0.12 }, min: 90, art: { s: 'pot', f: '#c0402a', g: '#7cbf5a' } },
+  { id: 'c34', name: '메기 매운찜', mats: { '메기': 1, '고추장': 1, '대파': 1, '마늘': 1 }, eff: { str: 6 }, min: 90, art: { s: 'pot', f: '#c0402a', g: '#7cbf5a' } },
   { id: 'c35', name: '장어 덮밥', mats: { '쌀': 2, '그림자 장어': 1, '간장': 1, '설탕': 1 }, eff: { exp: 0.15, agi: 4 }, min: 120, art: { s: 'rice', f: '#6a3a20', g: '#f2c94c' } },
-  { id: 'c36', name: '문어 숙회', mats: { '문어': 1, '고추장': 1, '참기름': 1 }, eff: { elem: 0.1, luck: 3 }, min: 60, art: { s: 'plate', f: '#d06a7a', g: '#7cbf5a' } },
+  { id: 'c36', name: '문어 숙회', mats: { '문어': 1, '고추장': 1, '참기름': 1 }, eff: { str: 4, luck: 3 }, min: 60, art: { s: 'plate', f: '#d06a7a', g: '#7cbf5a' } },
   { id: 'c37', name: '송어 버터구이', mats: { '송어': 1, '버터': 1, '마늘': 1 }, eff: { gold: 0.1, exp: 0.05 }, min: 90, art: { s: 'fishplate', f: '#d89a7a', g: '#f2e28a' } },
   { id: 'c38', name: '용왕 수라상', mats: { '용왕 비늘잉어': 1, '쌀': 2, '참기름': 1, '꿀': 1 }, eff: { exp: 0.25, gold: 0.25 }, min: 180, art: { s: 'pot', f: '#e8c050', g: '#d4202e' } },
   // ── 추가 요리 57종 (디저트 28 · 생선 요리 29 — 농장 작물·정원 꽃·물고기 사용) ──
@@ -153,7 +147,7 @@ const COOK = [
   { id: 'c58', name: '라벤더 쿠키', mats: { '보라 라벤더': 1, '밀가루': 1, '버터': 1, '설탕': 1 }, eff: { agi: 5, taintRes: 5 }, min: 60, art: { s: 'bun', f: '#d8b880', g: '#9a7ad8' } },
   { id: 'c59', name: '해바라기씨 강정', mats: { '노란 해바라기': 1, '꿀': 1, '설탕': 1 }, eff: { str: 5 }, min: 45, art: { s: 'plate', f: '#c8a060', g: '#f2b632' } },
   { id: 'c60', name: '붕어빵', mats: { '밀가루': 2, '설탕': 1, '달걀': 1 }, eff: { luck: 4 }, min: 30, art: { s: 'bun', f: '#d89a4a', g: '#6a3a20' } },
-  { id: 'c61', name: '적월 고추 젤라또', mats: { '적월 고추': 1, '우유': 2, '설탕': 1 }, eff: { elem: 0.12, agi: 3 }, min: 90, art: { s: 'cup', f: '#e0404a', g: '#fff0f0' } },
+  { id: 'c61', name: '적월 고추 젤라또', mats: { '적월 고추': 1, '우유': 2, '설탕': 1 }, eff: { str: 4, agi: 3 }, min: 90, art: { s: 'cup', f: '#e0404a', g: '#fff0f0' } },
   { id: 'c62', name: '과일 화채', mats: { '수박': 1, '딸기': 1, '복숭아': 1, '설탕': 1 }, eff: { exp: 0.12, luck: 3 }, min: 90, art: { s: 'cup', f: '#f06a7a', g: '#f2c94c' } },
   { id: 'c63', name: '블루베리 팬케이크', mats: { '밀가루': 2, '달걀': 1, '우유': 1, '블루베리': 2 }, eff: { agi: 5, luck: 3 }, min: 60, art: { s: 'pancake', f: '#e0b060', g: '#5a5ad0' } },
   { id: 'c64', name: '달빛 포도 타르트', mats: { '달빛 포도': 2, '밀가루': 1, '버터': 1, '설탕': 1 }, eff: { gold: 0.15, exp: 0.05 }, min: 120, art: { s: 'cake', f: '#e8d0a0', g: '#8a6ad0' } },
@@ -161,7 +155,7 @@ const COOK = [
   { id: 'c66', name: '녹차 롤케이크', mats: { '찻잎': 1, '밀가루': 1, '달걀': 2, '우유': 1, '설탕': 1 }, eff: { taintRes: 10, luck: 3 }, min: 90, art: { s: 'cake', f: '#8ab86a', g: '#f6f4ee' } },
   { id: 'c67', name: '고등어조림', mats: { '고등어': 1, '간장': 1, '감자': 1, '양파': 1 }, eff: { str: 7 }, min: 60, art: { s: 'pot', f: '#8a5a3a', g: '#8a9aa8' } },
   { id: 'c68', name: '갈치구이', mats: { '갈치': 1, '소금': 1 }, eff: { agi: 6 }, min: 45, art: { s: 'fishplate', f: '#d8dce4', g: '#1a1012' } },
-  { id: 'c69', name: '갈치조림', mats: { '갈치': 1, '고춧가루': 1, '간장': 1, '감자': 1 }, eff: { str: 6, elem: 0.05 }, min: 60, art: { s: 'pot', f: '#c0402a', g: '#d8dce4' } },
+  { id: 'c69', name: '갈치조림', mats: { '갈치': 1, '고춧가루': 1, '간장': 1, '감자': 1 }, eff: { str: 8 }, min: 60, art: { s: 'pot', f: '#c0402a', g: '#d8dce4' } },
   { id: 'c70', name: '송어 회덮밥', mats: { '송어': 1, '쌀': 2, '고추장': 1, '양배추': 1 }, eff: { exp: 0.12 }, min: 60, art: { s: 'rice', f: '#f0a080', g: '#7cbf5a' } },
   { id: 'c71', name: '광어회', mats: { '광어': 1, '간장': 1 }, eff: { luck: 6, hpGuard: 4 }, min: 45, art: { s: 'fishplate', f: '#f6f2ee', g: '#4caf50' } },
   { id: 'c72', name: '참돔 지리', mats: { '참돔': 1, '대파': 1, '마늘': 1, '맑은 샘물': 1 }, eff: { hpGuard: 12 }, min: 90, art: { s: 'pot', f: '#f0e8dc', g: '#e07a7a' } },
@@ -172,27 +166,27 @@ const COOK = [
   { id: 'c77', name: '꽁치구이', mats: { '꽁치': 1, '소금': 1 }, eff: { agi: 5 }, min: 30, art: { s: 'fishplate', f: '#7a8a98', g: '#1a1012' } },
   { id: 'c78', name: '삼치 데리야끼', mats: { '삼치': 1, '간장': 1, '설탕': 1 }, eff: { exp: 0.08, str: 3 }, min: 45, art: { s: 'fishplate', f: '#8a5a2a', g: '#f2c94c' } },
   { id: 'c79', name: '장어구이', mats: { '뱀장어': 1, '간장': 1, '설탕': 1 }, eff: { str: 8, agi: 2 }, min: 90, art: { s: 'fishplate', f: '#6a3a20', g: '#f2c94c' } },
-  { id: 'c80', name: '낙지볶음', mats: { '낙지': 1, '고추장': 1, '양파': 1 }, eff: { elem: 0.1, str: 3 }, min: 60, art: { s: 'plate', f: '#d0402a', g: '#f4ead0' } },
-  { id: 'c81', name: '주꾸미볶음', mats: { '주꾸미': 2, '고추장': 1, '대파': 1 }, eff: { elem: 0.08 }, min: 45, art: { s: 'plate', f: '#d04a3a', g: '#7cbf5a' } },
+  { id: 'c80', name: '낙지볶음', mats: { '낙지': 1, '고추장': 1, '양파': 1 }, eff: { str: 7 }, min: 60, art: { s: 'plate', f: '#d0402a', g: '#f4ead0' } },
+  { id: 'c81', name: '주꾸미볶음', mats: { '주꾸미': 2, '고추장': 1, '대파': 1 }, eff: { str: 4 }, min: 45, art: { s: 'plate', f: '#d04a3a', g: '#7cbf5a' } },
   { id: 'c82', name: '해물 토마토 파스타', mats: { '국수 면': 2, '토마토': 2, '바다 새우': 1, '마늘': 1 }, eff: { agi: 6, exp: 0.05 }, min: 60, art: { s: 'noodle', f: '#e05a3a', g: '#f4ead0' } },
   { id: 'c83', name: '굴전', mats: { '굴': 3, '밀가루': 1, '달걀': 1 }, eff: { hpGuard: 8 }, min: 45, art: { s: 'pancake', f: '#e8c070', g: '#a8b0b8' } },
   { id: 'c84', name: '전복죽', mats: { '전복': 1, '쌀': 2, '참기름': 1 }, eff: { hpGuard: 14, taintRes: 4 }, min: 120, art: { s: 'bowl', f: '#d8e0b0', g: '#5a7a3a' } },
   { id: 'c85', name: '대게찜', mats: { '대게': 1, '맑은 샘물': 1 }, eff: { luck: 8 }, min: 90, art: { s: 'plate', f: '#e0603a', g: '#f6e8d0' } },
   { id: 'c86', name: '랍스터 버터구이', mats: { '랍스터': 1, '버터': 1, '마늘': 1 }, eff: { gold: 0.15 }, min: 120, art: { s: 'fishplate', f: '#e05a3a', g: '#f2e28a' } },
   { id: 'c87', name: '참다랑어 스테이크', mats: { '참다랑어': 1, '버터': 1, '소금': 1 }, eff: { str: 10, exp: 0.08 }, min: 120, art: { s: 'fishplate', f: '#a02a3a', g: '#f2e28a' } },
-  { id: 'c88', name: '피라루쿠 구이', mats: { '피라루쿠': 1, '소금': 1, '식용유': 1 }, eff: { elem: 0.15, str: 4 }, min: 120, art: { s: 'fishplate', f: '#c07a5a', g: '#1a1012' } },
+  { id: 'c88', name: '피라루쿠 구이', mats: { '피라루쿠': 1, '소금': 1, '식용유': 1 }, eff: { str: 10 }, min: 120, art: { s: 'fishplate', f: '#c07a5a', g: '#1a1012' } },
   { id: 'c89', name: '새우튀김', mats: { '대하': 2, '밀가루': 1, '달걀': 1, '식용유': 1 }, eff: { agi: 6 }, min: 45, art: { s: 'plate', f: '#e8a040', g: '#f4ead0' } },
   { id: 'c90', name: '생선까스', mats: { '대구': 1, '밀가루': 1, '달걀': 1, '식용유': 1 }, eff: { str: 6, hpGuard: 4 }, min: 60, art: { s: 'plate', f: '#d89a4a', g: '#7cbf5a' } },
   { id: 'c91', name: '멸치 주먹밥', mats: { '쌀': 2, '김': 1, '멸치': 2 }, eff: { luck: 4, exp: 0.05 }, min: 30, art: { s: 'onigiri', f: '#f6f4ee', g: '#1f3a2a' } },
   { id: 'c92', name: '철갑상어 카나페', mats: { '철갑상어': 1, '밀가루': 1, '버터': 1 }, eff: { gold: 0.2, luck: 4 }, min: 150, art: { s: 'plate', f: '#3a3a4a', g: '#f2e28a' } },
-  { id: 'c93', name: '적월 해마탕', mats: { '적월 해마': 1, '적월 고추': 1, '맑은 샘물': 1 }, eff: { elem: 0.2 }, min: 150, art: { s: 'pot', f: '#b03040', g: '#1a1012' } },
+  { id: 'c93', name: '적월 해마탕', mats: { '적월 해마': 1, '적월 고추': 1, '맑은 샘물': 1 }, eff: { str: 10, hpGuard: 5 }, min: 150, art: { s: 'pot', f: '#b03040', g: '#1a1012' } },
   { id: 'c94', name: '산갈치 궁중구이', mats: { '산갈치': 1, '간장': 1, '참기름': 1, '꿀': 1 }, eff: { exp: 0.22, gold: 0.22 }, min: 180, art: { s: 'fishplate', f: '#e0e4ec', g: '#d4202e' } },
   { id: 'c95', name: '백상아리 지느러미 수프', mats: { '백상아리': 1, '대파': 1, '간장': 1, '맑은 샘물': 1 }, eff: { hpGuard: 20, str: 6 }, min: 180, art: { s: 'bowl', f: '#e8dcc0', g: '#7a8a98' } },
 ];
 // 효과 문구가 없는 요리는 eff 로 만들어 씀
-const EFF_KO = { exp: '토벌 경험치', gold: '토벌 골드', elem: '속성 공격 피해', luck: '행운', str: '근력', agi: '민첩', hpGuard: '체력 피해', taintRes: '오염도 증가' };
+const EFF_KO = { exp: '토벌 경험치', gold: '토벌 골드', luck: '행운', str: '근력', agi: '민첩', hpGuard: '체력 피해', taintRes: '오염도 증가' };
 function effTxt(e) {
-  return Object.keys(e).map(k => k === 'exp' || k === 'gold' || k === 'elem' ? EFF_KO[k] + ' +' + Math.round(e[k] * 100) + '%' : k === 'hpGuard' || k === 'taintRes' ? EFF_KO[k] + ' -' + e[k] + '%' : EFF_KO[k] + ' +' + e[k]).join(' · ');
+  return Object.keys(e).map(k => k === 'exp' || k === 'gold' ? EFF_KO[k] + ' +' + Math.round(e[k] * 100) + '%' : k === 'hpGuard' || k === 'taintRes' ? EFF_KO[k] + ' -' + e[k] + '%' : EFF_KO[k] + ' +' + e[k]).join(' · ');
 }
 COOK.forEach(c => { if (!c.txt) c.txt = effTxt(c.eff); });
 // ── 상점 '요리 재료' 탭: 요리에만 쓰는 재료 (정가 판매, 인벤토리 조합 아이템으로 들어감) ──
@@ -213,7 +207,7 @@ const BUFF_MAX = 3 * HOUR, FINE_P = 0.1;
 // ── 요리 과정: 요리마다 '손질 → 조리 → 마무리' 3단계. 단계마다 눈금이 초록 칸에 있을 때 누르면 성공 ──
 // 3단계 모두 성공 = 일품 확정 · 2단계 = 일품 30% · 그 밖 = 보통. (간편 요리는 예전처럼 바로 완성, 일품 10%)
 const SEAS = new Set(['소금', '간장', '된장', '고추장', '고춧가루', '설탕', '꿀', '식용유', '참기름', '맑은 샘물', '버터', '카레 가루', '김']);
-const COOK_TOL = 40, COOK_LAG = 1500, COOK_STEP_MS = 9000, COOK_FINE2 = 0.3;
+const COOK_TOL = 100, COOK_LAG = 1500, COOK_STEP_MS = 9000, COOK_FINE2 = 0.3;
 const METHOD = {      // 단계: [이름, 설명(재료 이름이 들어감), 버튼]
   pot: [['재료 손질', '{ab} 깨끗이 씻어 먹기 좋게 썰기', '썰기!'], ['끓이기', '냄비에 넣고 보글보글 — 넘치기 직전에 불 줄이기', '불 줄이기!'], ['간 보기', '{s} 조금씩 넣어 간 맞추고 그릇에 담기', '담기!']],
   bowl: [['재료 손질', '{ab} 손질해서 잘게 썰기', '썰기!'], ['끓이기', '약한 불에서 뭉근하게 — 눌어붙기 전에 젓기', '젓기!'], ['담기', '{s} 넣어 간 보고 그릇에 담기', '담기!']],
@@ -455,7 +449,7 @@ const FISH = [
   { name: '그레이윅 새벽 정령어', tier: 'l', w: 'fresh', spots: ['cw-isle'], slot: 'dawn', day: 0, cm: [60, 140], gold: 2800 },
 ].map(f => Object.assign({}, FISH_TIER[f.tier], f));
 const FISH_BY = new Map(FISH.map(f => [f.name, f]));
-const FISH_TOL = 120, FISH_LAG = 1500;      // 판정 여유(ms) · 화면 시각과 서버 시각의 허용 차이(통신 지연) · 낚시 횟수는 무제한 (하루에 던진 횟수만 기록)
+const FISH_TOL = 120, FISH_LAG = 1500, FISH_SEEN_TOL = 100;      // 판정 여유(ms) · 화면 시각과 서버 시각의 허용 차이(통신 지연) · 낚시 횟수는 무제한 (하루에 던진 횟수만 기록)
 const FISH_SPOTS = new Set(G.REGIONS.filter(r => r.icon === 'i-wave' || r.icon === 'i-port').map(r => r.id).concat(['gt-lake', 'cw-isle']));
 // 바다: 항구 + 해안가(물결 아이콘이지만 바다인 곳) + 적월문 푸른 바다
 const SEA_SPOTS = new Set(G.REGIONS.filter(r => r.icon === 'i-port').map(r => r.id).concat(['gt-lake', 'mg-coast', 'br-beach', 'au-reef', 'au-road']));
@@ -483,7 +477,7 @@ const ATTEND_LEN = 28, ATTEND_GOLD = 300, ATTEND_STREAK = 7, ATTEND_TITLE_ROUNDS
 
 // ───────── 30 오늘의 운세 ─────────
 const FORTUNE = [
-  { k: 'great', ko: '대길', p: 5, luck: 10, region: 0.3, variant: 2, txt: '행운 +10 · 변종 출현 2배 · 추천 지역 보상 +30%' },
+  { k: 'great', ko: '대길', p: 5, luck: 10, region: 0.3, txt: '행운 +10 · 추천 지역 보상 +30%' },
   { k: 'good', ko: '길', p: 25, luck: 5, region: 0.2, txt: '행운 +5 · 추천 지역 보상 +20%' },
   { k: 'mid', ko: '중길', p: 40, region: 0.1, txt: '추천 지역 보상 +10%' },
   { k: 'small', ko: '소길', p: 25, fish: 0.05, txt: '낚시 희귀 이상 확률 +5%p' },
@@ -522,7 +516,6 @@ const SQL = [
   "CREATE TABLE IF NOT EXISTS ct_fish_day (user_id INTEGER NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, day))",
   "CREATE TABLE IF NOT EXISTS ct_news (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS ct_news_user ON ct_news(user_id, id)",
-  "CREATE TABLE IF NOT EXISTS ct_aff (user_id INTEGER NOT NULL, mon TEXT NOT NULL, el TEXT NOT NULL, at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, mon))",      // 속성 도감: 스킬을 써 본 몬스터
   'ALTER TABLE users ADD COLUMN title TEXT NOT NULL DEFAULT \'\'',
   'ALTER TABLE pvp_queue ADD COLUMN mode TEXT NOT NULL DEFAULT \'league\'',
   'ALTER TABLE users ADD COLUMN buff TEXT NOT NULL DEFAULT \'\'',
@@ -542,7 +535,7 @@ const SQL = [
   'ALTER TABLE user_mons ADD COLUMN exp_from INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE user_mons ADD COLUMN exp_until INTEGER NOT NULL DEFAULT 0',
 ];
-const PURGE = ['ct_counter', 'ct_title', 'ct_attend', 'ct_fortune', 'ct_gate_week', 'ct_fish_cast', 'ct_cook_sess', 'ct_fish_log', 'ct_fish_day', 'ct_news', 'ct_aff'].map(t => ['DELETE FROM ' + t + ' WHERE user_id = ?']);
+const PURGE = ['ct_counter', 'ct_title', 'ct_attend', 'ct_fortune', 'ct_gate_week', 'ct_fish_cast', 'ct_cook_sess', 'ct_fish_log', 'ct_fish_day', 'ct_news'].map(t => ['DELETE FROM ' + t + ' WHERE user_id = ?']);
 
 function install(d) {
   const { db, route, send, fail, limited, userById, grantGold, grantExp, logAcquire, giveItem, EQ_BY_ID, eqBonusOf } = d;
@@ -618,43 +611,28 @@ function install(d) {
 
   // ── 버프(요리) · 운세 · 시간대를 모은 보너스 ──
   async function fortuneRow(uid, now) { return db.get('SELECT kind, region, el, line FROM ct_fortune WHERE user_id = ? AND day = ?', [uid, dayKey(now)]); }
-  let MGB = null;
   async function bonus(uid, now) {
-    const b = { luck: 0, str: 0, agi: 0, hpGuard: 0, taintRes: 0, exp: 1, gold: 1, elem: 1, region: '', regionMul: 1, variant: 1, fish: 0 };
+    const b = { luck: 0, str: 0, agi: 0, hpGuard: 0, taintRes: 0, exp: 1, gold: 1, region: '', regionMul: 1, fish: 0 };
     const u = await db.get('SELECT buff, buff_until, buff_q FROM users WHERE id = ?', [uid]);
     if (u && u.buff && Number(u.buff_until) > now && COOK_BY.has(u.buff)) {
       const e = COOK_BY.get(u.buff).eff, q = Number(u.buff_q) || 1;
-      if (e.exp) b.exp *= 1 + e.exp * q; if (e.gold) b.gold *= 1 + e.gold * q; if (e.elem) b.elem *= 1 + e.elem * q;
+      if (e.exp) b.exp *= 1 + e.exp * q; if (e.gold) b.gold *= 1 + e.gold * q;
       ['luck', 'str', 'agi', 'hpGuard', 'taintRes'].forEach(k => { if (e[k]) b[k] += Math.round(e[k] * q); });
     }
     const f = await fortuneRow(uid, now);
-    if (f) { const F = FORTUNE.find(x => x.k === f.kind) || {}; b.luck += F.luck || 0; if (F.region) { b.region = f.region; b.regionMul = 1 + F.region; } b.variant *= F.variant || 1; b.fish += F.fish || 0; }
+    if (f) { const F = FORTUNE.find(x => x.k === f.kind) || {}; b.luck += F.luck || 0; if (F.region) { b.region = f.region; b.regionMul = 1 + F.region; } b.fish += F.fish || 0; }
     const t = timeMod(now); b.exp *= t.exp; b.gold *= t.gold; b.taintRes += t.taintRes;
-    if (MGB) { try { await MGB(uid, now, b); } catch (_) {} }      // 마법소녀 이벤트: 변신·합동 변신·별자리 (api/_magic.js)
     return b;
   }
 
-  // ── 27 시간대 · 18 변종: 개인 몬스터가 생길 때 ──
-  function pickName(rank, now) {
-    const names = G.MON[rank], t = timeMod(now);
-    const em = names.filter(n => t.els.includes(G.elemOf(n)));
-    return em.length && Math.random() < 0.5 ? pick(em) : pick(names);
-  }
-  async function variantChance(uid, now) {
-    const u = await db.get('SELECT stats FROM users WHERE id = ?', [uid]);
-    let luck = 0; try { luck = Number(JSON.parse(u.stats).luck) || 0; } catch (_) {}
-    const b = await bonus(uid, now);
-    return Math.min(1, (VARIANT_BASE + (luck + b.luck >= 50 ? VARIANT_LUCK : 0) + timeMod(now).variant) * b.variant);
-  }
-  const rollVariant = (name, p) => { if (!p || Math.random() >= p) return ''; return pick(Object.keys(VARIANT_SPECIES).filter(k => ELK.includes(k))); };      // 도감 10종 중 하나의 속성
+  // ── 27 시간대: 개인 몬스터가 생길 때 ──
+  function pickName(rank) { return pick(G.MON[rank]); }
 
   // ── 토벌 성공 보상 배율 · 칭호 조건 (huntWin 에서 부름) ──
   async function onKill(cur, m, now, before) {
     const b = await bonus(cur.id, now), t = timeMod(now);
     let mul = b.exp, gmul = b.gold, extra = [];
     if (b.region && cur.region === b.region) { mul *= b.regionMul; gmul *= b.regionMul; extra.push('추천 지역 +' + Math.round((b.regionMul - 1) * 100) + '%'); }
-    if (m.variant) { mul *= VARIANT_REWARD; gmul *= VARIANT_REWARD; await giveItem(cur.id, VARIANT_DROP, 1); await logAcquire(cur.id, 'item', VARIANT_DROP, 1, '변종 ' + m.name + ' 토벌', now); extra.push(VARIANT_DROP + ' ×1');
-      await mark(cur.id, 'vk:' + m.name); if (await countPrefix(cur.id, 'vk:') >= 10) await grantTitle(cur.id, 'variant10'); }
     if (t.dawn) await bump(cur.id, 'dawn_kill', 1);
     await mark(cur.id, 'kc:' + G.countryOf(m.region));
     if (await countPrefix(cur.id, 'kc:') >= G.SPAWN_COUNTRIES.length) await grantTitle(cur.id, 'world');
@@ -693,9 +671,9 @@ function install(d) {
     for (const f of FORTUNE) { if (roll < f.p) { k = f; break; } roll -= f.p; }
     if (badLast && (k.k === 'mid' || k.k === 'small' || k.k === 'bad')) k = FORTUNE[1];       // 지난번 흉 → 이번엔 길 이상
     const regs = G.SPAWN_REGIONS;
-    return { kind: k.k, region: regs[(h >>> 7) % regs.length].id, el: ELK[(h >>> 13) % ELK.length], line: (h >>> 17) % FORTUNE_LINES.length };
+    return { kind: k.k, region: regs[(h >>> 7) % regs.length].id, el: '', line: (h >>> 17) % FORTUNE_LINES.length };
   }
-  const fortuneView = f => { if (!f) return null; const F = FORTUNE.find(x => x.k === f.kind); return { kind: f.kind, ko: F.ko, txt: F.txt, region: f.region, rname: G.placeLong(f.region), el: f.el, line: FORTUNE_LINES[f.line] || '' }; };
+  const fortuneView = f => { if (!f) return null; const F = FORTUNE.find(x => x.k === f.kind); return { kind: f.kind, ko: F.ko, txt: F.txt, region: f.region, rname: G.placeLong(f.region), line: FORTUNE_LINES[f.line] || '' }; };
   route('GET', '/api/fortune', async (req, res, ctx) => { send(res, 200, { today: fortuneView(await fortuneRow(ctx.user.id, Date.now())), nextAt: nextDayAt(Date.now()) }); });
   route('POST', '/api/fortune', async (req, res, ctx) => {
     const uid = ctx.user.id, now = Date.now(), day = dayKey(now);
@@ -939,7 +917,7 @@ function install(d) {
     if (el < 0) return send(res, 200, { ok: true, caught: false, why: 'early' });
     if (el > 6000) return send(res, 200, { ok: true, caught: false, why: 'late' });
     let hit = false;
-    const tol = useC ? 40 : FISH_TOL;
+    const tol = useC ? FISH_SEEN_TOL : FISH_TOL;      // 화면이 보낸 시각(보던 눈금) 기준: 화면 표시·터치 지연만큼 여유
     for (let t = el - tol; t <= el; t += 10) { if (t < 0) continue; const p = markAt(c, c.bite_at + t); if (p >= c.w0 && p <= c.w1) { hit = true; break; } }
     if (!hit) return send(res, 200, { ok: true, caught: false, why: 'miss', fish: c.fish });
     const f = FISH_BY.get(c.fish), cm = f.cm[0] + Math.floor(Math.random() * (f.cm[1] - f.cm[0] + 1));
@@ -1054,18 +1032,17 @@ function install(d) {
   async function stateExtra(uid, now) {
     const t = timeMod(now), u = await db.get('SELECT buff, buff_until, buff_q FROM users WHERE id = ?', [uid]);
     const f = await fortuneRow(uid, now), a = await db.get('SELECT last_day FROM ct_attend WHERE user_id = ?', [uid]);
-    return { time: { slot: t.slot, slotKo: t.slotKo, dayKo: t.dayKo, els: t.els, slotTxt: t.slotTxt, dayTxt: t.dayTxt },
+    return { time: { slot: t.slot, slotKo: t.slotKo, dayKo: t.dayKo, slotTxt: t.slotTxt, dayTxt: t.dayTxt },
       buff: u.buff && Number(u.buff_until) > now && COOK_BY.has(u.buff) ? { name: COOK_BY.get(u.buff).name, txt: COOK_BY.get(u.buff).txt, until: Number(u.buff_until) } : null,
       fortune: f ? { ko: (FORTUNE.find(x => x.k === f.kind) || {}).ko, region: f.region, rname: G.placeLong(f.region) } : null, attended: !!a && a.last_day === dayKey(now), title: await titleOf(uid), news: await takeNews(uid) };
   }
 
   return {
-    setMgBonus: fn => { MGB = fn; },
-    timeMod, bonus, pickName, variantChance, rollVariant, onKill, bump, grantTitle, titleOf, abyssRecord, abyssSettle, leagueResult, leagueView, stateExtra, enhInfo, plusVal,
-    VARIANT_MUL, VARIANT_SPECIES, ABYSS_FROM, ABYSS_MAT, EXTRA_MAT_TIER, DISH, purge: id => PURGE.map(p => [p[0], p[1] === 2 ? [id, id] : [id]]),
+    timeMod, bonus, pickName, onKill, bump, grantTitle, titleOf, abyssRecord, abyssSettle, leagueResult, leagueView, stateExtra, enhInfo, plusVal,
+    ABYSS_FROM, ABYSS_MAT, EXTRA_MAT_TIER, DISH, purge: id => PURGE.map(p => [p[0], p[1] === 2 ? [id, id] : [id]]),
   };
 }
 // 인벤토리 '조합 아이템' 탭에 들어가는 새 재료와 등급
-const EXTRA_MAT_TIER = new Map([[VARIANT_DROP, 'e'], [ABYSS_MAT, 'r']].concat(FISH.map(f => [f.name, f.tier]), COOK_MATS.map(m => [m.name, 'c'])));      // 어종·요리 재료는 조합 재료로
+const EXTRA_MAT_TIER = new Map([[LEFTOVER_MAT, 'e'], [ABYSS_MAT, 'r']].concat(FISH.map(f => [f.name, f.tier]), COOK_MATS.map(m => [m.name, 'c'])));      // 어종·요리 재료는 조합 재료로
 
 module.exports = { install, SQL, timeMod, EXTRA_MAT_TIER, ENH, ENH_MAX, PROTECT, LEAGUE, TITLES, COOK, FISH, EXPED, FISH_SPOTS };
