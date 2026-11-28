@@ -410,10 +410,10 @@ const RANK_IDX = { F: 0, E: 1, D: 2, C: 3, B: 4, A: 5, S: 6, SS: 7 };   // SS �
 // 새 종류: visit(지역/나라:횟수 방문) · visits(전체 이동 횟수) · countries(방문한 나라 수) · collect(아이템:수집 개수) · slay(몬스터 이름:처치 수)
 //          surveys(적월문 조사 횟수) · crafts(조합 횟수) · fails(토벌 실패 횟수) · friends(친구 수) · gifts(보낸 선물 횟수)
 //          gold(보유 골드) · taint(오염도) · hrank(헌터 등급 이상) · stat(근력/민첩/행운:값)
-// 명성 대신 추가: pvpwin(PVP 승리 수) · lp(리그 최고 LP) · floor(적월문 심층 최고 층) · fishsp(낚은 어종 수) · cooks(요리 횟수) · attend(출석 도장판 완주 횟수) · dex(속성 도감 해금 속성 수)
+// 명성 대신 추가: pvpwin(PVP 승리 수) · lp(리그 최고 LP) · floor(적월문 심층 최고 층) · fishsp(낚은 어종 수) · cooks(요리 횟수) · attend(출석 도장판 완주 횟수) · dex(지난 속성 도감 — 이제 달성 불가)
 const ACH_KINDS = ['always', 'kills', 'rank', 'sTry', 'sWin', 'lv', 'manual',
   'visit', 'visits', 'countries', 'collect', 'slay', 'surveys', 'crafts', 'fails', 'friends', 'gifts', 'gold', 'taint', 'hrank', 'stat', 'pvpwin', 'lp', 'floor', 'fishsp', 'cooks', 'attend', 'dex', 'mg', 'harvest', 'flowers'];
-const ACH_COMPOUND = ['visit', 'collect', 'slay', 'stat', 'mg'];       // mg: 마법소녀 이벤트 기록 '항목:횟수'       // 값이 '대상:숫자' 형태인 종류
+const ACH_COMPOUND = ['visit', 'collect', 'slay', 'stat', 'mg'];       // mg: 마물 친구 기록 '항목:횟수'       // 값이 '대상:숫자' 형태인 종류
 const ACH_NUM = ['kills', 'sTry', 'sWin', 'lv', 'visits', 'countries', 'surveys', 'crafts', 'fails', 'friends', 'gifts', 'gold', 'taint', 'pvpwin', 'lp', 'floor', 'fishsp', 'cooks', 'attend', 'dex', 'harvest', 'flowers'];
 // 처음 서버가 켜질 때 한 번만 넣는 기본 업적 (이후에는 관리자가 자유롭게 수정·삭제)
 const ACH_SEED = [
@@ -495,40 +495,13 @@ const ACH_SEED3 = [
   { id: 'u-k1000', name: '천 번째 사냥', desc: '몬스터를 1000마리 처치했다.', kind: 'kills', val: '1000' },
 ];
 // 네 번째 기본 업적 묶음: 명성 업적을 대신하는 30개 (한 번만 추가 · 뒤로 갈수록 어렵고, 마지막 셋은 '전설급' 칭호)
-// 다섯 번째 기본 업적 묶음: 마법소녀 이벤트 30개 (뒤의 10개는 높은 난이도). kind 'mg' 의 값은 '항목:횟수' (api/_magic.js achStats)
-const MG_ACH_KEYS = ['oath', 'tf', 'fairy', 'letter', 'bond', 'star', 'song', 'wish', 'pet', 'petdone', 'duel', 'card', 'mailsent', 'heart', 'rib', 'mirror', 'cert', 'diary', 'outfit', 'elem', 'spellwin'];
+// 다섯 번째 기본 업적 묶음: 마물 친구 4개. kind 'mg' 의 값은 '항목:횟수' (api/_farm.js petStats). (예전 마법소녀 이벤트 업적은 DB에 남아 있고, 이미 얻은 것은 그대로)
+const MG_ACH_KEYS = ['pet', 'petdone'];      // kind 'mg' 의 항목: 마물 친구 (사귄 수 · 이야기 완성 수) — api/_farm.js petStats
 const ACH_SEED5 = [
-  { id: 'mg-oath', name: '맹세의 첫 칼날', desc: '눈물은 칼집에, 맹세는 칼끝에. 맹세 주문을 적고 마법소녀가 되었다.', kind: 'mg', val: 'oath:1' },
-  { id: 'mg-tf10', name: '반짝이는 열 번', desc: '마법소녀로 10번 변신했다.', kind: 'mg', val: 'tf:10' },
-  { id: 'mg-fairy', name: '작은 계약자', desc: '요정과 계약을 맺었다.', kind: 'mg', val: 'fairy:1' },
-  { id: 'mg-letter10', name: '편지함 속의 별', desc: '요정에게 답장을 10통 썼다.', kind: 'mg', val: 'letter:10' },
-  { id: 'mg-star5', name: '별을 잇는 손', desc: '오늘의 별자리를 5번 완성했다.', kind: 'mg', val: 'star:5' },
-  { id: 'mg-song10', name: '정화의 목소리', desc: '정화의 노래를 10번 불렀다.', kind: 'mg', val: 'song:10' },
-  { id: 'mg-wish1', name: '소원을 빈 밤', desc: '지나가는 별똥별에 처음으로 소원을 빌었다.', kind: 'mg', val: 'wish:1' },
-  { id: 'mg-wish10', name: '유성우의 증인', desc: '별똥별에 10번 소원을 빌었다.', kind: 'mg', val: 'wish:10' },
-  { id: 'mg-pet1', name: '착해진 마물', desc: '정화한 마물이 친구가 되어 따라왔다.', kind: 'mg', val: 'pet:1' },
+  { id: 'mg-pet1', name: '착해진 마물', desc: '토벌한 마물이 착해져 친구가 되어 따라왔다.', kind: 'mg', val: 'pet:1' },
   { id: 'mg-petdone1', name: '한 짝을 찾아서', desc: '꼬마 마물 친구의 이야기를 하나 완성했다.', kind: 'mg', val: 'petdone:1' },
-  { id: 'mg-duel5', name: '빛과 리본의 무대', desc: '마법소녀 연출 대결에서 5번 이겼다.', kind: 'mg', val: 'duel:5' },
-  { id: 'mg-card10', name: '반짝 카드 수집가', desc: '반짝 카드를 10장 모았다.', kind: 'mg', val: 'card:10' },
-  { id: 'mg-mail5', name: '이름 없는 응원', desc: '반짝 우체통으로 응원 편지를 5통 보냈다.', kind: 'mg', val: 'mailsent:5' },
-  { id: 'mg-heart5', name: '전해진 마음', desc: '보낸 응원 편지에 고마워요를 5번 받았다.', kind: 'mg', val: 'heart:5' },
-  { id: 'mg-rib', name: '같은 색 리본', desc: '친구와 리본으로 묶였다.', kind: 'mg', val: 'rib:1' },
-  { id: 'mg-mirror1', name: '거울 너머로', desc: '거울 나라의 나를 처음 쓰러뜨렸다.', kind: 'mg', val: 'mirror:1' },
-  { id: 'mg-cert1', name: '첫 수료증', desc: '마법 학교 수업을 하나 수료했다.', kind: 'mg', val: 'cert:1' },
-  { id: 'mg-diary7', name: '반짝 도장', desc: '마법 일기장을 7일 채웠다.', kind: 'mg', val: 'diary:7' },
-  { id: 'mg-outfit2', name: '두 번째 옷자락', desc: '마법 의상을 2벌 가졌다.', kind: 'mg', val: 'outfit:2' },
-  { id: 'mg-elem30', name: '속성의 견습생', desc: '전투에서 속성 마법을 30번 썼다.', kind: 'mg', val: 'elem:30' },
-  // ── 높은 난이도 10개 ──
-  { id: 'mg-tf200', name: '끝나지 않는 변신', desc: '마법소녀로 200번 변신했다.', kind: 'mg', val: 'tf:200' },
-  { id: 'mg-bond100', name: '영원의 계약', desc: '요정과의 친밀도가 100에 닿았다.', kind: 'mg', val: 'bond:100' },
-  { id: 'mg-star30', name: '하늘 지도 제작자', desc: '오늘의 별자리를 30번 완성했다.', kind: 'mg', val: 'star:30' },
   { id: 'mg-pet8', name: '꼬마 마물 대가족', desc: '꼬마 마물 8종을 모두 친구로 맞았다.', kind: 'mg', val: 'pet:8' },
   { id: 'mg-petdone8', name: '모든 이야기의 끝', desc: '꼬마 마물 8종의 이야기를 모두 완성했다.', kind: 'mg', val: 'petdone:8' },
-  { id: 'mg-duel50', name: '무대 위의 여왕', desc: '마법소녀 연출 대결에서 50번 이겼다.', kind: 'mg', val: 'duel:50' },
-  { id: 'mg-mirror10', name: '거울 나라의 주인', desc: '거울 나라의 나를 10번 쓰러뜨렸다.', kind: 'mg', val: 'mirror:10' },
-  { id: 'mg-grad', name: '마법 학교 수석', desc: '마법 학교 4과목을 모두 수료했다.', kind: 'mg', val: 'cert:4' },
-  { id: 'mg-spell3', name: '모두가 외친 주문', desc: '내가 지은 주문이 하루 1위로 모든 헌터의 주문이 되기를 3번 이뤘다.', kind: 'mg', val: 'spellwin:3' },
-  { id: 'mg-outfit10', name: '열 가지 빛의 옷장', desc: '마법 의상 10벌을 모두 모았다.', kind: 'mg', val: 'outfit:10' },
 ];
 const ACH_SEED4 = [
   { id: 'n-pw10', name: '결투의 맛', desc: 'PVP에서 10번 이겼다.', kind: 'pvpwin', val: '10' },
@@ -547,8 +520,6 @@ const ACH_SEED4 = [
   { id: 'n-ck500', name: '전설의 미식가', desc: '요리를 500번 만들었다.', kind: 'cooks', val: '500' },
   { id: 'n-at1', name: '개근 헌터', desc: '출석 도장판 28칸을 한 번 다 채웠다.', kind: 'attend', val: '1' },
   { id: 'n-at12', name: '일 년의 약속', desc: '출석 도장판을 12번 완주했다.', kind: 'attend', val: '12' },
-  { id: 'n-dex5', name: '속성 탐구자', desc: '속성 도감에서 속성 5개를 해금했다.', kind: 'dex', val: '5' },
-  { id: 'n-dex10', name: '속성의 현자', desc: '속성 도감의 속성 10개를 모두 해금했다.', kind: 'dex', val: '10' },
   { id: 'n-lv30', name: '전투력 Lv.30', desc: '전투력 30레벨을 달성했다.', kind: 'lv', val: '30' },
   { id: 'n-lv50', name: '전투력 Lv.50', desc: '전투력 50레벨을 달성했다.', kind: 'lv', val: '50' },
   { id: 'n-lv100', name: '하늘을 찌르는 힘', desc: '전투력 100레벨을 달성했다.', kind: 'lv', val: '100' },
@@ -798,17 +769,17 @@ const EQ_SLOTS = {
   magic: { ko: '마법 장신구', stat: 'luck', ko_stat: '행운', v: [0, 0, 0, 0], unit: '' },
 };
 const EQUIPS = [
-  { id: 'e_w1', name: '회랑의 석제 단검', slot: 'weapon', el: 'earth', grade: 'C', desc: '기둥 파편을 갈아 만든 투박한 단검.', mats: { '균열난 기둥 파편': 4, '먼지 낀 촛대': 1, '붉은 석재 조각': 3 } },
-  { id: 'e_w2', name: '수룡의 송곳니 창', slot: 'weapon', el: 'water', grade: 'B', desc: '수룡의 송곳니를 창끝에 박았다.', mats: { '수룡의 송곳니': 1, '녹슨 쇠사슬': 3, '붉은 산호': 2, '나뭇가지': 4 } },
-  { id: 'e_w3', name: '정원사의 가위검', slot: 'weapon', el: 'poison', grade: 'A', desc: '거대한 가위를 한 자루 검으로 벼렸다.', mats: { '정원사의 가위': 1, '달빛 가시': 3, '시든 덩굴': 4, '철광석 조각': 3 } },
-  { id: 'e_w4', name: '금서의 필검', slot: 'weapon', el: 'arcane', grade: 'A', desc: '금서의 글귀가 칼날에 번지는 가는 검.', mats: { '금서의 심장': 1, '부러진 깃펜': 3, '재가 된 양피지': 3, '철광석 조각': 2 } },
-  { id: 'e_w5', name: '적월의 대검', slot: 'weapon', el: 'fire', grade: 'S', desc: '붉은 달의 힘이 깃든 거대한 검.', mats: { '적월의 핵': 1, '주인의 손톱': 2, '핏빛 수정': 3, '월식의 조각': 1 } },
-  // 속성 무기 (몬스터 속성 상성): 착용하면 턴제 전투에서 [속성 공격]을 쓸 수 있습니다
-  { id: 'e_w6', name: '서리 사슬낫', slot: 'weapon', el: 'ice', grade: 'C', desc: '젖은 부적으로 감은 사슬낫. 날 끝에 늘 서리가 맺혀 있다.', mats: { '녹슨 쇠사슬': 3, '젖은 부적': 3, '구름 이슬': 2, '철광석 조각': 2 } },
-  { id: 'e_w7', name: '낙뢰 부싯돌 도끼', slot: 'weapon', el: 'lightning', grade: 'B', desc: '부싯돌을 겹겹이 박은 도끼. 내려칠 때마다 번개가 튄다.', mats: { '부싯돌': 4, '청동 문고리': 2, '구름 이슬': 2, '철광석 조각': 3 } },
-  { id: 'e_w8', name: '폭렬 촛대 철퇴', slot: 'weapon', el: 'blast', grade: 'B', desc: '붉은 재를 채운 촛대 철퇴. 부딪히면 터진다.', mats: { '먼지 낀 촛대': 3, '붉은 재': 4, '부싯돌': 3, '녹슨 못': 4 } },
-  { id: 'e_w9', name: '봉인 부적 석장', slot: 'weapon', el: 'holy', grade: 'A', desc: '석상의 눈동자를 박고 봉인 부적을 두른 지팡이. 성스러운 빛을 내뿜는다.', mats: { '석상의 눈동자': 1, '봉인 부적 조각': 3, '굳은 월광': 3, '수정 파편': 2 } },
-  { id: 'e_w10', name: '그림자 뿌리 단창', slot: 'weapon', el: 'shadow', grade: 'A', desc: '심연의 씨앗에서 자란 뿌리를 깎은 짧은 창. 찌른 곳에 저주가 번진다.', mats: { '심연의 씨앗': 1, '그림자 뿌리': 3, '검은 이슬': 3, '그림자 열매': 2 } },
+  { id: 'e_w1', name: '회랑의 석제 단검', slot: 'weapon', grade: 'C', desc: '기둥 파편을 갈아 만든 투박한 단검.', mats: { '균열난 기둥 파편': 4, '먼지 낀 촛대': 1, '붉은 석재 조각': 3 } },
+  { id: 'e_w2', name: '수룡의 송곳니 창', slot: 'weapon', grade: 'B', desc: '수룡의 송곳니를 창끝에 박았다.', mats: { '수룡의 송곳니': 1, '녹슨 쇠사슬': 3, '붉은 산호': 2, '나뭇가지': 4 } },
+  { id: 'e_w3', name: '정원사의 가위검', slot: 'weapon', grade: 'A', desc: '거대한 가위를 한 자루 검으로 벼렸다.', mats: { '정원사의 가위': 1, '달빛 가시': 3, '시든 덩굴': 4, '철광석 조각': 3 } },
+  { id: 'e_w4', name: '금서의 필검', slot: 'weapon', grade: 'A', desc: '금서의 글귀가 칼날에 번지는 가는 검.', mats: { '금서의 심장': 1, '부러진 깃펜': 3, '재가 된 양피지': 3, '철광석 조각': 2 } },
+  { id: 'e_w5', name: '적월의 대검', slot: 'weapon', grade: 'S', desc: '붉은 달의 힘이 깃든 거대한 검.', mats: { '적월의 핵': 1, '주인의 손톱': 2, '핏빛 수정': 3, '월식의 조각': 1 } },
+  // 추가 무기 10종
+  { id: 'e_w6', name: '서리 사슬낫', slot: 'weapon', grade: 'C', desc: '젖은 부적으로 감은 사슬낫. 날 끝에 늘 서리가 맺혀 있다.', mats: { '녹슨 쇠사슬': 3, '젖은 부적': 3, '구름 이슬': 2, '철광석 조각': 2 } },
+  { id: 'e_w7', name: '낙뢰 부싯돌 도끼', slot: 'weapon', grade: 'B', desc: '부싯돌을 겹겹이 박은 도끼. 내려칠 때마다 번개가 튄다.', mats: { '부싯돌': 4, '청동 문고리': 2, '구름 이슬': 2, '철광석 조각': 3 } },
+  { id: 'e_w8', name: '폭렬 촛대 철퇴', slot: 'weapon', grade: 'B', desc: '붉은 재를 채운 촛대 철퇴. 부딪히면 터진다.', mats: { '먼지 낀 촛대': 3, '붉은 재': 4, '부싯돌': 3, '녹슨 못': 4 } },
+  { id: 'e_w9', name: '봉인 부적 석장', slot: 'weapon', grade: 'A', desc: '석상의 눈동자를 박고 봉인 부적을 두른 지팡이. 성스러운 빛을 내뿜는다.', mats: { '석상의 눈동자': 1, '봉인 부적 조각': 3, '굳은 월광': 3, '수정 파편': 2 } },
+  { id: 'e_w10', name: '그림자 뿌리 단창', slot: 'weapon', grade: 'A', desc: '심연의 씨앗에서 자란 뿌리를 깎은 짧은 창. 찌른 곳에 저주가 번진다.', mats: { '심연의 씨앗': 1, '그림자 뿌리': 3, '검은 이슬': 3, '그림자 열매': 2 } },
   { id: 'e_a1', name: '석재 흉갑', slot: 'armor', grade: 'C', desc: '석재를 이어 붙인 무거운 흉갑.', mats: { '붉은 석재 조각': 5, '균열난 기둥 파편': 3, '낡은 천조각': 3 } },
   { id: 'e_a2', name: '촛대 방패', slot: 'armor', grade: 'C', desc: '촛대 받침을 펴 만든 작은 방패.', mats: { '먼지 낀 촛대': 3, '녹슨 쇠사슬': 2, '녹슨 못': 4 } },
   { id: 'e_a3', name: '산호 비늘 갑옷', slot: 'armor', grade: 'B', desc: '산호와 비늘 조각을 엮은 갑옷.', mats: { '붉은 산호': 3, '물귀신의 머리카락': 2, '수로의 이끼구슬': 4, '낡은 천조각': 3 } },
@@ -874,34 +845,7 @@ const BT = {
   heavy: { mul: 1.8, hit: 0.7, cd: 2 },  // 내 강타
   guardTaken: 0.35, guardBonus: 0.3,     // 방어: 이번 라운드 받는 피해 ×0.35, 다음 공격 +30%
   mHeavy: 1.7, mHeavyChance: 0.25,       // 몬스터 강공(예고됨)
-  elem: { mul: 1.0, cd: 2 },             // 속성 공격(속성 무기를 착용했을 때): 기본 피해 ×1 에 상성 배율(약점 ×2 · 내성 ×0.5 · 그 외 ×1). 쓰고 나면 2라운드 쉼
 };
-// ── 몬스터 속성 상성: 10속성. 몬스터마다 속성이 하나씩 있고, 이 속성 몬스터는 weak 속성 공격에 ×2, res 속성 공격에 ×0.5 피해를 받습니다. ──
-// (화면의 연출·도감은 affinity.js 가 같은 표로 그림)
-const ELEMS = {
-  fire: { ko: '화염', weak: ['water', 'ice'], res: 'fire' },
-  ice: { ko: '빙결', weak: ['fire', 'blast'], res: 'ice' },
-  water: { ko: '물', weak: ['lightning', 'poison'], res: 'water' },
-  lightning: { ko: '번개', weak: ['earth', 'shadow'], res: 'lightning' },
-  earth: { ko: '대지', weak: ['water', 'ice'], res: 'earth' },
-  poison: { ko: '독', weak: ['fire', 'holy'], res: 'poison' },
-  blast: { ko: '폭발', weak: ['ice', 'water'], res: 'blast' },
-  holy: { ko: '신성', weak: ['shadow', 'arcane'], res: 'holy' },
-  arcane: { ko: '비전', weak: ['lightning', 'blast'], res: 'arcane' },
-  shadow: { ko: '어둠', weak: ['holy', 'lightning'], res: 'shadow' },
-};
-const ELEM_KEYS = Object.keys(ELEMS);
-const MON_ELEM = {
-  '오염된 쥐떼': 'poison', '허깨비': 'ice', '도깨비 변이체': 'arcane', '오염체': 'poison', '그림자 늑대': 'shadow', '강시 무리': 'earth', '귀화 군집': 'fire',
-  '야차': 'lightning', '구미호 분신': 'arcane', '이무기 유체': 'water', '불가사리': 'blast', '백귀야행': 'shadow', '천년 야차왕': 'lightning',
-  '혈귀 장군': 'fire', '달그림자 무녀': 'holy', '천년 구렁이': 'poison', '저승의 사냥개': 'shadow', '철갑 도깨비왕': 'earth', '낙뢰 해태': 'lightning',
-  '적월의 군주': 'fire', '흑룡 이무기': 'water', '혈월의 여왕': 'shadow', '천공의 심판자': 'holy', '심연의 군주': 'arcane', '만귀의 왕': 'shadow',
-  '백골 제왕': 'earth', '멸망의 불새': 'fire', '대지를 삼키는 자': 'earth', '폭풍의 용왕': 'lightning', '서리 마녀': 'ice', '지옥문의 수문장': 'blast',
-  '붉은 달의 사도': 'holy', '천 개의 눈': 'arcane', '오염 사냥꾼': 'poison', '혈월의 잔영': 'shadow',
-};
-// 목록에 없는 몬스터(새로 추가된 이름 등)는 이름으로 정해지는 속성을 씁니다 (항상 같은 결과)
-const elemOf = name => { if (MON_ELEM[name]) return MON_ELEM[name]; let h = 0; const s = String(name || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return ELEM_KEYS[h % ELEM_KEYS.length]; };
-const affMul = (atk, mon) => (!ELEMS[mon] || !ELEMS[atk] ? 1 : ELEMS[mon].weak.includes(atk) ? 2 : ELEMS[mon].res === atk ? 0.5 : 1);
 const BT_REF = { F: 2, E: 7, D: 14, C: 22, B: 32, A: 44, S: 60, SS: 80 };      // 등급마다 '보통 헌터'의 전투력 레벨 (근력은 레벨의 0.8배로 가정)
 // 오염 사냥꾼 강화: 서버 전체에서 오염 사냥꾼이 토벌된 횟수(lv)만큼 강해집니다 (최대 20단계)
 //  체력 +5% · 공격력 +3% · 최소 라운드 4단계마다 +1 · 보상(경험치·골드) +8% (단계마다)
@@ -940,7 +884,7 @@ const isTurnBased = (monRank, hunterRank) => monRank !== 'SS' && RANK_IDX[monRan
 
 module.exports = {
   BT, btMon, btPlayer, isTurnBased, taintStage, TAINT_SHOP_PCT, TAINT_BAN_DANGER, taintPrice, TAINT_LOSE_GOLD_MUL, HUNTER_CHANCE, HUNTER_LV_MAX, hunterScale, RARE_CHANCE, SPECIAL_MON,
-  SV_MARKS, MATERIALS, GATE_MATS, GATE_ZONES, EQ_GRADE, EQ_SLOTS, EQUIPS, ELEMS, ELEM_KEYS, MON_ELEM, elemOf, affMul, RECIPES, CRAFT_DEFS, ACH_SEED4, ACH_SEED5, ACH_SEED6, ACH_SEED7, MG_ACH_KEYS, ACH_TITLE_TIER,
+  SV_MARKS, MATERIALS, GATE_MATS, GATE_ZONES, EQ_GRADE, EQ_SLOTS, EQUIPS, RECIPES, CRAFT_DEFS, ACH_SEED4, ACH_SEED5, ACH_SEED6, ACH_SEED7, MG_ACH_KEYS, ACH_TITLE_TIER,
   STAT_MAX, STAT_RESET_BASE, STAT_RESET_PER, statResetCost, rnd, chance01, SPAWN_COUNTRIES, SPAWN_REGIONS, REGIONS, REGION_BY_ID, COUNTRIES, COUNTRY_BY_ID, countryOf, placeName, placeLong, MON, FRIENDLY_MON, PVP, PVP_STAT_TEXT, BOND_STEP, BOND_MAX, BOND_MUL, bondStage, friendFx, pvpBattle, pvpFighter, pvpResolve, pvpPower, mulberry32, PVP_MIN, PVP_MAX, PVP_TOTAL, PVP_KEYS, PVP_KO, pvpStatsOk, pvpDerive, TIERS, ACTIVE_MS, ACTIVE_MS_F, ACTIVE_MS_S, activeMsOf, KILL_EXP, KILL_GOLD, KILL_TAINT, rollTaint, garble, RANK_IDX, ACH_KINDS, ACH_COMPOUND, ACH_NUM, ACH_SEED, ACH_SEED2, ACH_SEED3, PROMO, ACH_PIN_MAX, rollGold, HUNT_DIFF,
   RAID_NEED, RAID_ATTEMPTS, S_MAX, S_WINDOW_MS, S_WAIT_MS, powNeed, cdOf, huntChance,
   rollRank, rollStats, PROB_CAP, STR_WIN, guardChance, freeChance, HP_START, HP_MIN, HP_DYING_MS, HP_REVIVE, hpLoss, makeCode, addExp, MIN, HOUR,
