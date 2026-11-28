@@ -64,6 +64,24 @@ const COLOR_TOTAL = FLOWERS.reduce((a, f) => a + f.colors.length, 0);
 // 인벤토리 '조합 아이템' 탭에 들어가는 재료(요리 재료와 이름이 같은 작물은 이미 들어 있음)
 const EXTRA_MAT_TIER = new Map(Array.from(SHIP.entries()).map(([n, v]) => [n, v.tier]));
 
+// ── 마물 친구 돌보기: 토벌 성공 때 낮은 확률(6%, 20번 연속 없으면 다음엔 꼭)로 '착해진 마물'이 따라옵니다. 종류마다 한 마리, 하루 2마리까지. ──
+// (예전 이벤트 때 사귄 친구도 같은 표(mg_pet)에 그대로 남아 이어서 돌볼 수 있습니다.)
+const PET_CHANCE = 0.06, PET_PITY = 20, PET_DAY = 2;
+const PET_ACT = { pet: { add: 6, cd: HOUR, ko: '쓰다듬기' }, play: { add: 12, cd: 3 * HOUR, ko: '놀아 주기' } };
+const PET_DONE_GOLD = 300;
+const PETS = [
+  { k: 'sock', ko: '짝 잃은 양말', s: ['한 짝뿐인 양말이 구석에서 훌쩍이고 있어요.', '양말이 손가락을 꼭 감쌌어요. 짝을 찾는 꿈을 꾼대요.', '빨래 바구니 옆에서 익숙한 무늬를 봤대요!', '드디어 짝을 찾았어요! 두 짝이 나란히 폴짝폴짝.'] },
+  { k: 'umbrella', ko: '길 잃은 우산', s: ['버려진 우산이 비에 젖은 채 떨고 있어요.', '우산이 살을 활짝 펴 보였어요. 아직 쓸모 있대요.', '손잡이에 붙은 이름표 조각을 찾았어요.', '주인 이름을 기억해 냈어요! 이제 맑은 날에도 웃어요.'] },
+  { k: 'pillow', ko: '잠 못 드는 베개', s: ['밤새 뒤척인 베개가 눈 밑이 퀭해요.', '토닥토닥 해 주니 하품을 했어요.', '자장가를 듣고 꾸벅꾸벅 졸아요.', '드디어 푹 잠들었어요. 쿨쿨… 꿈속에서도 웃어요.'] },
+  { k: 'key', ko: '녹슨 열쇠', s: ['아무 문도 못 여는 열쇠가 풀이 죽어 있어요.', '녹을 닦아 주니 조금 반짝여요.', '어딘가에서 딸깍 소리가 들린 것 같대요.', '맞는 자물쇠를 찾았어요! 딸깍, 보물 상자가 열렸어요.'] },
+  { k: 'candle', ko: '꺼질 뻔한 촛불', s: ['바람에 꺼질 듯 말 듯 흔들리는 촛불이에요.', '두 손으로 감싸 주니 불꽃이 조금 커졌어요.', '이제 혼자서도 꼿꼿이 서 있어요.', '다시 환하게 타올라요! 방 안이 따뜻해졌어요.'] },
+  { k: 'balloon', ko: '바람 빠진 풍선', s: ['쭈글쭈글 바람 빠진 풍선이 바닥을 굴러요.', '후~ 불어 주니 살짝 부풀었어요.', '둥실, 발끝이 땅에서 떨어졌어요!', '빵빵하게 부풀어 하늘 높이 둥실 떠올랐어요.'] },
+  { k: 'teacup', ko: '이 빠진 찻잔', s: ['가장자리가 깨진 찻잔이 부끄러워 숨어 있어요.', '따뜻한 차를 부어 주니 김이 몽글몽글.', '깨진 곳을 금빛으로 메워 주기로 했어요.', '금빛 이음새가 반짝반짝! 세상에 하나뿐인 찻잔이 됐어요.'] },
+  { k: 'kite', ko: '줄 끊긴 연', s: ['줄이 끊긴 연이 나뭇가지에 걸려 있어요.', '조심조심 내려 주니 꼬리를 살랑였어요.', '새 줄을 묶어 주었어요. 바람을 기다려요.', '바람을 타고 하늘 높이! 줄 끝에서 신나게 춤춰요.'] },
+];
+const petStage = h => (h >= 100 ? 3 : h >= 60 ? 2 : h >= 30 ? 1 : 0);
+const kstDay = now => new Date(now + 9 * HOUR).toISOString().slice(0, 10);
+
 const SQL = [
   "CREATE TABLE IF NOT EXISTS farm_state (user_id INTEGER PRIMARY KEY, plots INTEGER NOT NULL DEFAULT 6, pots INTEGER NOT NULL DEFAULT 4)",
   "CREATE TABLE IF NOT EXISTS farm_plot (user_id INTEGER NOT NULL, idx INTEGER NOT NULL, crop TEXT NOT NULL, planted_at INTEGER NOT NULL, ready_at INTEGER NOT NULL, water_n INTEGER NOT NULL DEFAULT 0, water_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, idx))",
@@ -71,6 +89,10 @@ const SQL = [
   "CREATE TABLE IF NOT EXISTS farm_dex (user_id INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, k))",
   "CREATE TABLE IF NOT EXISTS hideout (user_id INTEGER PRIMARY KEY, items TEXT NOT NULL DEFAULT '[]', ver INTEGER NOT NULL DEFAULT 0, wall TEXT NOT NULL DEFAULT 'cream', floor TEXT NOT NULL DEFAULT 'oak', name TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL DEFAULT 0)",
   "ALTER TABLE hideout ADD COLUMN lvl INTEGER NOT NULL DEFAULT 0",      // 방 크기 단계 (0: 7×7 · 1: 10×10 · 2: 15×15)
+  "CREATE TABLE IF NOT EXISTS mg_pet (user_id INTEGER NOT NULL, kind TEXT NOT NULL, happy INTEGER NOT NULL DEFAULT 0, pet_at INTEGER NOT NULL DEFAULT 0, play_at INTEGER NOT NULL DEFAULT 0, done INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, PRIMARY KEY (user_id, kind))",      // 마물 친구 (예전 이벤트 표 이름 그대로 — 기존 기록 유지)
+  "ALTER TABLE farm_state ADD COLUMN pet_pity INTEGER NOT NULL DEFAULT 0",      // 마물 친구: 연속으로 안 따라온 횟수
+  "ALTER TABLE farm_state ADD COLUMN pet_day TEXT NOT NULL DEFAULT ''",      // 마물 친구: 오늘 날짜(한국 시간)
+  "ALTER TABLE farm_state ADD COLUMN pet_n INTEGER NOT NULL DEFAULT 0",      // 마물 친구: 오늘 따라온 수
   "CREATE TABLE IF NOT EXISTS hideout_own (user_id INTEGER NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, k))",
 ];
 // ── 아지트 꾸미기: 7×7 방. 계약서(100,000 G)를 사야 꾸밀 수 있고, 가구는 골드로 사서 보관함에 두었다가 방에 놓습니다. ──
@@ -105,7 +127,7 @@ const FURN_BY = new Map(FURN.map(f => [f.k, f]));
 
 const WALLS = { cream: '#f4ecdc', mint: '#d8eee2', sky: '#d8e6f4', rose: '#f4dce2', lilac: '#e4dcf2', night: '#2a2238', brick: '#8a4a3a', wood: '#a8784a' };
 const FLOORS = { oak: '#c8a070', walnut: '#7a5236', tile: '#d8d8d0', mint: '#b8dcc8', carpet: '#c8a0b0', stone: '#8a8a90', tatami: '#c8c88a', red: '#7a2a32' };
-const PURGE = ['farm_state', 'farm_plot', 'garden_pot', 'farm_dex', 'hideout', 'hideout_own'].map(t => ['DELETE FROM ' + t + ' WHERE user_id = ?']);
+const PURGE = ['farm_state', 'farm_plot', 'garden_pot', 'farm_dex', 'hideout', 'hideout_own', 'mg_pet'].map(t => ['DELETE FROM ' + t + ' WHERE user_id = ?']);
 
 const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 // 받침에 따라 을/를
@@ -409,7 +431,66 @@ function install(d) {
     send(res, 200, Object.assign({ ok: true, msg }, await hideView(uid, now)));
   });
 
+  // ═════════ 마물 친구 돌보기 ═════════
+  async function onHunt(uid, m, now) {      // 토벌 성공 때 _app.js 의 huntWin 에서 부릅니다
+    const own = new Set((await db.all('SELECT kind FROM mg_pet WHERE user_id = ?', [uid])).map(r => r.kind));
+    const left = PETS.filter(p => !own.has(p.k));
+    if (!left.length) return null;
+    await stateRow(uid);
+    const day = kstDay(now), s = await db.get('SELECT pet_pity, pet_day, pet_n FROM farm_state WHERE user_id = ?', [uid]);
+    const todayN = s && s.pet_day === day ? Number(s.pet_n) || 0 : 0, pity = Number(s && s.pet_pity) || 0;
+    if (todayN >= PET_DAY) return null;
+    if (pity + 1 < PET_PITY && Math.random() >= PET_CHANCE) { await db.run('UPDATE farm_state SET pet_pity = pet_pity + 1 WHERE user_id = ?', [uid]); return null; }
+    const p = left[Math.floor(Math.random() * left.length)];
+    const w = await db.run('INSERT INTO mg_pet (user_id, kind, happy, at) VALUES (?, ?, 0, ?) ON CONFLICT(user_id, kind) DO NOTHING', [uid, p.k, now]);
+    if (w.changes !== 1) return null;
+    await db.run('UPDATE farm_state SET pet_pity = 0, pet_day = ?, pet_n = ? WHERE user_id = ?', [day, todayN + 1, uid]);
+    return { k: p.k, ko: p.ko, from: m && m.name || '' };
+  }
+  const petView = (r, now) => { const P = PETS.find(p => p.k === r.kind), h = Number(r.happy), st = petStage(h);
+    return { k: r.kind, ko: P.ko, happy: h, stage: st, line: P.s[st], done: !!Number(r.done), got: Number(r.at),
+      petIn: Math.max(0, Number(r.pet_at) + PET_ACT.pet.cd - now), playIn: Math.max(0, Number(r.play_at) + PET_ACT.play.cd - now) }; };
+  const petFinish = async (uid, P, now) => {
+    const d = await db.run('UPDATE mg_pet SET done = 1 WHERE user_id = ? AND kind = ? AND done = 0', [uid, P.k]);
+    if (d.changes !== 1) return 0;
+    await grantGold(uid, PET_DONE_GOLD); await logAcquire(uid, 'gold', '골드', PET_DONE_GOLD, '마물 친구 · ' + P.ko, now);
+    return PET_DONE_GOLD;
+  };
+  route('GET', '/api/pets', async (req, res, ctx) => {
+    const now = Date.now(), uid = ctx.user.id;
+    // 행복 100이 됐는데도 완성 처리가 안 된 친구가 있으면 지금 완성하고 보상 지급
+    for (const r of await db.all('SELECT kind FROM mg_pet WHERE user_id = ? AND happy >= 100 AND done = 0', [uid])) {
+      const P = PETS.find(p => p.k === r.kind); if (P) await petFinish(uid, P, now);
+    }
+    const rows = await db.all('SELECT kind, happy, pet_at, play_at, done, at FROM mg_pet WHERE user_id = ? ORDER BY at', [uid]);
+    const s = await db.get('SELECT pet_pity, pet_day, pet_n FROM farm_state WHERE user_id = ?', [uid]);
+    send(res, 200, { now, pets: rows.filter(r => PETS.some(p => p.k === r.kind)).map(r => petView(r, now)), total: PETS.length,
+      kinds: PETS.map(p => ({ k: p.k, ko: p.ko })),
+      act: { pet: { add: PET_ACT.pet.add, cdMin: 60 }, play: { add: PET_ACT.play.add, cdMin: 180 } }, doneGold: PET_DONE_GOLD, chance: PET_CHANCE, pity: PET_PITY,
+      day: PET_DAY, todayN: s && s.pet_day === kstDay(now) ? Number(s.pet_n) || 0 : 0 });
+  });
+  route('POST', '/api/pet/act', async (req, res, ctx) => {
+    const uid = ctx.user.id, now = Date.now(), k = String(ctx.body.k || ''), which = String(ctx.body.act || ''), A = PET_ACT[which];
+    if (!A || !Object.prototype.hasOwnProperty.call(PET_ACT, which)) return fail(res, 400, 'bad_act');
+    const P = PETS.find(p => p.k === k);
+    const r = P && await db.get('SELECT kind, happy, pet_at, play_at, done, at FROM mg_pet WHERE user_id = ? AND kind = ?', [uid, k]);
+    if (!r) return fail(res, 404, 'not_found');
+    if (Number(r.done)) return fail(res, 409, 'done');
+    const col = which === 'pet' ? 'pet_at' : 'play_at';
+    const w = await db.run('UPDATE mg_pet SET happy = MIN(100, happy + ?), ' + col + ' = ? WHERE user_id = ? AND kind = ? AND ' + col + ' <= ? AND done = 0', [A.add, now, uid, k, now - A.cd]);
+    if (w.changes !== 1) return fail(res, 429, 'cooldown');
+    let reward = 0;
+    const r2 = await db.get('SELECT kind, happy, pet_at, play_at, done, at FROM mg_pet WHERE user_id = ? AND kind = ?', [uid, k]);
+    if (Number(r2.happy) >= 100) { reward = await petFinish(uid, P, now); r2.done = 1; }
+    send(res, 200, { ok: true, pet: petView(r2, now), reward, before: petStage(Number(r.happy)) });
+  });
+
   return {
+    onHunt,
+    petStats: async uid => {      // 업적 kind 'mg' (pet · petdone)
+      const r = await db.get('SELECT COUNT(*) AS n, COALESCE(SUM(done), 0) AS d FROM mg_pet WHERE user_id = ?', [uid]);
+      return { pet: Number(r && r.n) || 0, petdone: Number(r && r.d) || 0 };
+    },
     achStats: async uid => {
       const r = await db.get("SELECT COALESCE(SUM(CASE WHEN k = 'hv' THEN n ELSE 0 END), 0) AS hv, COALESCE(SUM(CASE WHEN k LIKE 'f:%' THEN 1 ELSE 0 END), 0) AS fl FROM farm_dex WHERE user_id = ?", [uid]);
       return { harvest: Number(r && r.hv) || 0, flowers: Number(r && r.fl) || 0 };
