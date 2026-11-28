@@ -439,6 +439,197 @@
     ".hd-sw{flex:none;width:calc(var(--w) * 11px);height:calc(var(--h) * 11px);background:var(--fc);border:1.5px solid rgba(40,24,24,.5);border-radius:2px}",
   ].join("\n");
 
+  // ═════════ 마물 친구 돌보기 ═════════
+  // 토벌 성공 때 낮은 확률로 따라온 '착해진 마물'을 쓰다듬기(1시간마다)·놀아 주기(3시간마다)로 돌봐 행복 100을 채우면 이야기가 완성됩니다.
+  // 꼬마 마물 도트 그림 (16칸 격자, 색: m 몸 · d 그늘 · l 밝은 곳 · e 눈 · b 볼 · x 무늬 · w 하양)
+  var PETSP={
+   sock:{c:{m:"#ff9fbf",d:"#e2709a",l:"#fff0f6",x:"#ffd95e",w:"#fff"},line:"#9a4466",g:[
+    "....lllll.......",
+    "....xxxxx.......",
+    "....mmmmm.......",
+    "....mmmmm.......",
+    "....memem.......",
+    "....bmmmb.......",
+    "....mmmmm.......",
+    "....xxxxxx......",
+    "....mmmmmmmm....",
+    "....mmmmmmmmm...",
+    "....dmmmmmmmmm..",
+    ".....dddddddd..."]},
+   umbrella:{c:{m:"#8cc8ff",d:"#4f8fd6",l:"#e0f0ff",x:"#ffd95e",w:"#c49a6c"},line:"#33507a",g:[
+    ".......x........",
+    ".....mmlmm......",
+    "...mmmmlmmmm....",
+    "..mmmmmlmmmmm...",
+    "..mmmemmmemmm...",
+    ".mmmmbmmmbmmmm..",
+    ".mdmmdmmmdmmdm..",
+    ".d..d..w..d..d..",
+    ".......w........",
+    ".......w........",
+    ".......w..w.....",
+    "........ww......"]},
+   pillow:{c:{m:"#efe6ff",d:"#b9a2ff",l:"#ffffff",x:"#ffd95e",w:"#fff"},line:"#5e4f8f",g:[
+    "................",
+    "..l.........l...",
+    "..mmmmmmmmmmm...",
+    ".mmmmmmmmmmmmm..",
+    ".mmmemmmmmemmm..",
+    ".mmmbmmmmmbmmm..",
+    ".mmmmmmddmmmmm..",
+    ".mmmmmmmmmmmmm..",
+    ".ddmmmmmmmmmdd..",
+    "..ddddddddddd...",
+    "..l.........l..."]},
+   key:{c:{m:"#ffd95e",d:"#d6a52e",l:"#fff4c4",x:"#ff9cc6",w:"#fff"},line:"#7a5a1e",g:[
+    "...mmmm.........",
+    "..mmmmmm........",
+    ".mmemmemm.......",
+    ".mmbmmbmm.......",
+    ".mmmmmmmm.......",
+    "..mmmmmm........",
+    "...mmmm.........",
+    "....mm..........",
+    "....mm..........",
+    "....mmdd........",
+    "....mm..........",
+    "....mmd.........",
+    "....mm.........."]},
+   candle:{c:{m:"#fff0e0",d:"#f2c39a",l:"#ffffff",x:"#ffb84d",w:"#ffe15e"},line:"#9a5a33",g:[
+    "......w.........",
+    ".....wxw........",
+    ".....xxx........",
+    "......d.........",
+    "....mmmmm.......",
+    "....lmmmm.......",
+    "....memem.......",
+    "....bmmmb.......",
+    "....mmmmm.......",
+    "....mmmdm.......",
+    "....mmmmm.......",
+    "...ddddddd......",
+    "..ddddddddd....."]},
+   balloon:{c:{m:"#ff9cc6",d:"#d9608f",l:"#ffe0ee",x:"#fff",w:"#c4a3b4"},line:"#8f4466",g:[
+    "....mmmmm.......",
+    "...mmmmllm......",
+    "..mmmmmmllm.....",
+    "..mmemmmemm.....",
+    "..mmbmmmbmm.....",
+    "..mmmmmmmmm.....",
+    "...mmmmmmm......",
+    "....mmmmm.......",
+    "......d.........",
+    "......w.........",
+    ".......w........",
+    "......w.........",
+    ".......w........"]},
+   teacup:{c:{m:"#e0f6ee",d:"#7fe0c0",l:"#ffffff",x:"#ffd95e",w:"#fff"},line:"#2f7a63",g:[
+    "................",
+    "................",
+    ".lllll.llll.....",
+    ".mmmmmmmmmmdd...",
+    ".mmemmmmemm..d..",
+    ".mmbmmmmbmm..d..",
+    ".mmmmddmmmm.d...",
+    "..mmmmmmmmdd....",
+    "...mmmmmm.......",
+    ".dddddddddd.....",
+    "..dddddddd......"]},
+   kite:{c:{m:"#ffd95e",d:"#f58dbb",l:"#fff4c4",x:"#8cc8ff",w:"#c4a3b4"},line:"#8f4466",g:[
+    "......m.........",
+    ".....mml........",
+    "....mmmll.......",
+    "...mmmmmll......",
+    "..memmmmmel.....",
+    "..dbmmmmmbd.....",
+    "...ddmmmdd......",
+    "....ddmdd.......",
+    ".....ddd........",
+    "......d.........",
+    ".......x........",
+    "......x.w.......",
+    "........w.......",
+    ".......w........"]}
+  };
+  function petDraw(cv,k,stage){
+    var p=PETSP[k];if(!p)return;var c=cv.getContext("2d"),g=p.g.slice(),H=g.length;c.clearRect(0,0,cv.width,cv.height);
+    if(k==="teacup"&&stage>=3)g[2]=".lllllxllll.....";      // 금빛 이음새
+    var oy=16-H-1+(stage>=3?0:0);
+    function body(ox,dim){function on(x,y){return y>=0&&y<H&&x>=0&&x<16&&g[y][x]!=="."}
+      c.fillStyle=p.line;for(var y=-1;y<=H;y++)for(var x=-1;x<=16;x++){if(on(x,y))continue;if(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1))c.fillRect(ox+x,oy+y,1,1)}
+      var pal=Object.assign({e:"#5b2c43",b:"#ffb3c4"},p.c);for(y=0;y<H;y++)for(x=0;x<16;x++){var ch=g[y][x];if(ch===".")continue;c.fillStyle=dim&&ch==="m"?p.c.d:(pal[ch]||"#fff");c.fillRect(ox+x,oy+y,1,1)}}
+    if(k==="sock"&&stage>=3){body(-3,true);body(2,false)}else body(1,false);
+    if(stage>=3){c.fillStyle="#e0505a";[[14,0],[16,0],[13,1],[14,1],[15,1],[16,1],[17,1],[14,2],[15,2],[16,2],[15,3]].forEach(function(q){c.fillRect(q[0],q[1],1,1)})}
+  }
+
+  function petCanvas(k, stage, sil) { var cv = el("canvas", "pt-pic" + (sil ? " sil" : "")); cv.width = 18; cv.height = 16; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", sil ? "아직 만나지 못한 꼬마 마물" : "꼬마 마물"); petDraw(cv, k, stage); return cv; }
+  function hms(ms) { var m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + "시간 " + (m % 60 ? m % 60 + "분" : "") : m + "분"; }
+  function pets(scr) {
+    css();
+    var box = el("div", "fm pt"), msg = "";
+    scr.appendChild(box); box.appendChild(el("p", "fm-empty", "불러오는 중…"));
+    function load() {
+      call("GET", "/api/pets").then(function (r) {
+        if (!box.isConnected) return;
+        box.innerHTML = "";
+        if (!r || r._status !== 200 || !r.pets) { box.appendChild(el("p", "fm-empty", "불러오지 못했어요.")); return; }
+        var own = {}; r.pets.forEach(function (p) { own[p.k] = p; });
+        var doneN = r.pets.filter(function (p) { return p.done; }).length;
+        var top = el("div", "fm-top"); top.appendChild(el("b", "fm-gold", "만난 친구 " + r.pets.length + " / " + r.total + " · 이야기 완성 " + doneN));
+        top.appendChild(el("small", "fm-sub", "오늘 따라온 친구 " + r.todayN + " / " + r.day)); box.appendChild(top);
+        box.appendChild(el("p", "fm-msg", msg)); msg = "";
+        var g = el("div", "pt-g"); box.appendChild(g);
+        r.kinds.forEach(function (kd) {
+          var k = kd.k, p = own[k], c = el("section", "pt-c" + (p ? "" : " no") + (p && p.done ? " done" : ""));
+          var st = el("div", "pt-st"); st.appendChild(petCanvas(k, p ? p.stage : 0, !p)); c.appendChild(st);
+          var tx = el("div", "pt-tx"); c.appendChild(tx);
+          if (!p) { tx.appendChild(el("b", null, "???")); tx.appendChild(el("small", null, "아직 만나지 못했어요")); g.appendChild(c); return; }
+          tx.appendChild(el("b", null, p.ko + (p.done ? " ♥" : ""))); tx.appendChild(el("p", null, p.line));
+          tx.appendChild(el("small", null, "행복 " + p.happy + " / 100" + (p.done ? " · 이야기 완성!" : "")));
+          var bar = el("div", "pt-bar"), i = el("i"); i.style.width = p.happy + "%"; bar.appendChild(i); tx.appendChild(bar);
+          if (!p.done) {
+            var row = el("div", "fm-row");
+            [["pet", "쓰다듬기", r.act.pet.add, p.petIn], ["play", "놀아 주기", r.act.play.add, p.playIn]].forEach(function (a) {
+              var b = btn("fm-go fm-sm", a[1] + " +" + a[2]);
+              if (a[3] > 0) { b.disabled = true; b.textContent = a[1] + " · " + hms(a[3]); }
+              b.addEventListener("click", function () {
+                b.disabled = true;
+                call("POST", "/api/pet/act", { k: k, act: a[0] }).then(function (q) {
+                  if (q && q.ok) {
+                    if (q.reward) { msg = "♥ " + q.pet.ko + "의 이야기가 완성됐어요! 골드 +" + q.reward; if (window.pollState) window.pollState(false); }
+                    else if (q.pet.stage > q.before) msg = q.pet.ko + ": " + q.pet.line;
+                    else msg = q.pet.ko + "의 행복이 올랐어요. (+" + a[2] + ")";
+                  } else msg = q && q.error === "cooldown" ? "조금 쉬었다가 다시 해 주세요." : "하지 못했어요.";
+                  load();
+                });
+              });
+              row.appendChild(b);
+            });
+            tx.appendChild(row);
+          }
+          g.appendChild(c);
+        });
+        box.appendChild(el("p", "fm-sub", "토벌에 성공하면 낮은 확률로 ‘착해진 마물’이 따라와요. (" + r.pity + "번 연속으로 안 따라오면 다음엔 꼭 · 하루 " + r.day + "마리까지) 쓰다듬기는 1시간마다, 놀아 주기는 3시간마다 할 수 있고, 행복이 100이 되면 그 친구의 이야기가 완성되며 골드 +" + r.doneGold + "를 받아요."));
+      });
+    }
+    load();
+    var slow = setInterval(function () { if (!box.isConnected) { clearInterval(slow); return; } if (!document.hidden) load(); }, 60000);
+  }
+  var PET_CSS = [
+    ".pt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:8px}",
+    ".pt-c{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--field);min-width:0}",
+    ".pt-c.no{opacity:.65}.pt-c.done{border-color:var(--red2);box-shadow:0 0 0 1px var(--red2)}",
+    ".pt-st{border-radius:10px;padding:4px;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.9),rgba(224,80,90,.12) 75%)}",
+    ".pt-pic{display:block;width:72px;height:64px;image-rendering:pixelated;image-rendering:crisp-edges}",
+    ".pt-pic.sil{filter:brightness(0) opacity(.25)}",
+    ".pt-c.done .pt-pic{animation:pthop 1.4s ease-in-out infinite}",
+    "@keyframes pthop{50%{transform:translateY(-4px)}}",
+    ".pt-tx{display:grid;gap:4px;min-width:0}.pt-tx b{font-size:.88rem}.pt-tx p{margin:0;font-size:.8rem;line-height:1.45;overflow-wrap:anywhere}.pt-tx small{font-size:.72rem;color:var(--sub)}",
+    ".pt-bar{height:7px;border-radius:999px;background:var(--line);overflow:hidden}",
+    ".pt-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#e0505a,var(--red2));transition:width .5s cubic-bezier(.2,.8,.2,1)}",
+    "@media (prefers-reduced-motion:reduce){.pt-c.done .pt-pic{animation:none}}",
+  ].join("\n");
+
   function css() {
     if (document.getElementById("fm-css")) return;
     var s = document.createElement("style"); s.id = "fm-css";
@@ -503,9 +694,9 @@
       ".fm-chip.no{color:var(--sub)}.fm-chip.rare:not(.no){border-color:#e8b040}",
       "@media (prefers-reduced-motion:reduce){.fm-art.s3{animation:none}}",
     ].join("\n");
-    s.textContent += "\n" + HIDE_CSS;
+    s.textContent += "\n" + HIDE_CSS + "\n" + PET_CSS;
     document.head.appendChild(s);
   }
 
-  window.FARM = { mount: mount, hideout: hideout };
+  window.FARM = { mount: mount, hideout: hideout, pets: pets };
 })();
