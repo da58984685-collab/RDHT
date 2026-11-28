@@ -173,14 +173,12 @@ async function tickPersonal(uid, now) {
     const from = next;
     if (next < now - G.ACTIVE_MS) next = now - G.ACTIVE_MS;      // 자리를 비운 동안 지나간 몬스터는 만들지 않음
     const list = [];
-    let guard = 0, vp = null;
+    let guard = 0;
     while (next <= now && guard++ < 60) {
       const rank = t.ranks[G.rnd(0, t.ranks.length - 1)];
-      const name = CT.pickName(rank, next);      // 시간대·요일에 강조된 속성의 몬스터가 더 자주 나옴
-      if (vp === null) vp = (await themeState()) === 'magic' ? await CT.variantChance(uid, now) : 0;      // 변종은 마법소녀 이벤트 중에만
-      const vv = CT.rollVariant(name, vp);
-      list.push(['INSERT INTO monsters (region, name, rank, spawned_at, owner_id, variant) VALUES (?, ?, ?, ?, ?, ?)',
-        [myRegions[G.rnd(0, myRegions.length - 1)].id, vv ? CT.VARIANT_SPECIES[vv] : name, rank, next, uid, vv]]);      // 속성 변종 (기본 70%): 도감 10종 중 하나로 나옴
+      const name = CT.pickName(rank, next);      // 시간대·요일에 강조된 몬스터가 더 자주 나옴
+      list.push(['INSERT INTO monsters (region, name, rank, spawned_at, owner_id) VALUES (?, ?, ?, ?, ?)',
+        [myRegions[G.rnd(0, myRegions.length - 1)].id, name, rank, next, uid]]);
       next += t.gap();
     }
     const claim = await db.run('UPDATE user_spawn SET next_at = ? WHERE user_id = ? AND tier = ? AND next_at = ?', [next, uid, t.k, from]);
@@ -344,15 +342,13 @@ async function corruptCheck(userId, row) {
   if (claim.changes !== 1) return true;
   // 이미 이 헌터의 오염 몬스터가 출몰 중이면 새로 만들지 않고, 그 몬스터의 출몰 시간만 지금부터 다시 시작합니다.
   const live = await db.get('SELECT id FROM monsters WHERE corrupt_of = ? AND spawned_at > ? ORDER BY id DESC LIMIT 1', [u.id, now - CORRUPT_MON_MS]);
-  // 마법소녀 이벤트 중: 폭주한 헌터는 무조건 특수 몬스터(픽셀 실루엣 · 턴제 전투)로, 속성은 폭주 직전까지 가장 많이 쓴 속성
-  const mgVar = await MG.corruptElem(u.id).catch(() => '');
   if (live) {
-    await db.run('UPDATE monsters SET spawned_at = ?, name = ?, rank = ?, variant = ? WHERE id = ?', [now, u.hunter_name, u.rank, mgVar || '', live.id]);
+    await db.run('UPDATE monsters SET spawned_at = ?, name = ?, rank = ?, variant = ? WHERE id = ?', [now, u.hunter_name, u.rank, '', live.id]);
     await db.run('UPDATE monsters SET spawned_at = 0 WHERE corrupt_of = ? AND id <> ? AND spawned_at > 0', [u.id, live.id]);     // 혹시 겹쳐 있던 것은 정리
     return true;
   }
   const region = G.SPAWN_REGIONS[Math.floor(Math.random() * G.SPAWN_REGIONS.length)].id;
-  await db.run('INSERT INTO monsters (region, name, rank, spawned_at, corrupt_of, variant) VALUES (?, ?, ?, ?, ?, ?)', [region, u.hunter_name, u.rank, now, u.id, mgVar || '']);
+  await db.run('INSERT INTO monsters (region, name, rank, spawned_at, corrupt_of, variant) VALUES (?, ?, ?, ?, ?, ?)', [region, u.hunter_name, u.rank, now, u.id, '']);
   return true;
 }
 let lastCorrupt = 0;
@@ -402,7 +398,7 @@ async function boardCtx(now) {
   const all = us.map(u => ({ hn: u.hn, rank: u.rank, fame: Math.max(0, (Number(u.lv) || 1) - 1) }));      // 명성 제도 삭제: '화제의 헌터' 글은 전투력 레벨이 높을수록 자주 언급
   const fame = all.filter(u => u.fame > 0).sort((a, b) => b.fame - a.fame).slice(0, 40);
   const sUsers = all.filter(u => u.rank === 'S').sort((a, b) => b.fame - a.fame).slice(0, 40);
-  return { mons, regions, sOn, sKill, sFled, sUsers, fame, magic: (await themeState()) === 'magic' };      // 마법소녀 이벤트 중에는 '마법헌터' 글도 올라옴
+  return { mons, regions, sOn, sKill, sFled, sUsers, fame };
 }
 let boardBusy = false;
 async function tickBoard() {
@@ -500,7 +496,7 @@ async function loadAchDb() {
     await db.run("DELETE FROM achievements WHERE kind = 'fame'");
     await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('fame_removed', '1')");
   }
-  if (!(await db.get("SELECT 1 AS x FROM settings WHERE key = 'ach_seeded5'"))) {      // 다섯 번째 기본 업적 묶음(마법소녀 이벤트 30개): 한 번만 추가
+  if (!(await db.get("SELECT 1 AS x FROM settings WHERE key = 'ach_seeded5'"))) {      // 다섯 번째 기본 업적 묶음(마물 친구 4개): 한 번만 추가
     const t0 = Date.now() + 1000;
     await db.batch(G.ACH_SEED5.map((a, i) => ['INSERT OR IGNORE INTO achievements (id, name, descr, kind, val, at) VALUES (?, ?, ?, ?, ?, ?)', [a.id, a.name, a.desc, a.kind, a.val, t0 + i]]));
     await db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('ach_seeded5', '1')");
@@ -559,9 +555,8 @@ async function achStats(u, defs) {
   if (need('fishsp')) jobs.push(db.get('SELECT COUNT(*) AS c FROM ct_fish_log WHERE user_id = ? AND n > 0', [u.id]).then(r => { s.fishsp = Number(r.c) || 0; }));
   if (need('cooks')) jobs.push(db.get("SELECT COALESCE(SUM(n), 0) AS c FROM acquire_log WHERE user_id = ? AND source = '요리'", [u.id]).then(r => { s.cooks = Number(r.c) || 0; }));
   if (need('attend')) jobs.push(db.get('SELECT rounds FROM ct_attend WHERE user_id = ?', [u.id]).then(r => { s.attend = r ? Number(r.rounds) || 0 : 0; }));
+  if (need('mg')) jobs.push(FARM.petStats(u.id).then(o => { s.mg = o; }).catch(() => { s.mg = {}; }));      // 마물 친구: 사귄 수 · 이야기 완성 수
   if (need('harvest', 'flowers')) jobs.push(FARM.achStats(u.id).then(o => { s.harvest = o.harvest; s.flowers = o.flowers; }).catch(() => {}));      // 농장 수확 · 꽃 색 도감
-  if (need('mg')) jobs.push(MG.achStats(u.id).then(o => { s.mg = o || {}; }).catch(() => {}));      // 마법소녀 이벤트 기록
-  if (need('dex')) jobs.push(db.get('SELECT COUNT(DISTINCT el) AS c FROM ct_aff WHERE user_id = ?', [u.id]).then(r => { s.dex = Number(r.c) || 0; }));
   await Promise.all(jobs);
   return s;
 }
@@ -590,7 +585,7 @@ const achMet = (a, s) => {
     case 'fishsp': return s.fishsp >= n;
     case 'cooks': return s.cooks >= n;
     case 'attend': return s.attend >= n;
-    case 'dex': return s.dex >= n;
+    case 'dex': return false;      // 속성 도감(지운 기능): 이미 얻은 업적만 그대로 남음
     case 'harvest': return s.harvest >= n;
     case 'flowers': return s.flowers >= n;
     case 'taint': return (Number(s.stats.taint) || 0) >= n;
@@ -599,7 +594,7 @@ const achMet = (a, s) => {
     case 'collect': { const [k, c] = splitVal(a.val); return c > 0 && (s.collected[k] || 0) >= c; }
     case 'slay': { const [k, c] = splitVal(a.val); return c > 0 && (s.slain[k] || 0) >= c; }
     case 'stat': { const [k, c] = splitVal(a.val); return c > 0 && (Number(s.stats[k]) || 0) >= c; }
-    case 'mg': { const [k, c] = splitVal(a.val); return c > 0 && (Number(s.mg[k]) || 0) >= c; }
+    case 'mg': { const [k, c] = splitVal(a.val); return c > 0 && (Number(s.mg[k]) || 0) >= c; }      // 마물 친구 기록 (pet · petdone). 지운 이벤트의 다른 항목은 0 — 이미 얻은 업적만 그대로 남음
     default: return false;            // manual: 관리자 부여만
   }
 };
@@ -776,9 +771,7 @@ async function buildState(u, now) {
       done: killed.has(m.id), cd: cdm.get(m.id) || 0,
       parts: m.rank === 'SS' && m.corrupt_of == null ? (pm.get(m.id) || 0) : undefined,
       c: m.corrupt_of != null ? 1 : undefined,
-      v: m.variant || undefined,
     })),
-    mg: await MG.stateOf(u.id, now),      // 마법소녀 이벤트: 변신 시간 · 오늘의 별자리 (테마가 꺼져 있으면 null)
     content: await CT.stateExtra(u.id, now),      // 상시 컨텐츠: 시간대 · 요리 버프 · 운세 · 출석 · 칭호 · 소식
     s: Object.assign(si, { need: G.RAID_NEED, needTries: G.RAID_ATTEMPTS, max: G.S_MAX }),
     pending: pending.map(p => ({ id: p.id, mon: p.name, at: p.resolve_at })),
@@ -1044,7 +1037,7 @@ route('POST', '/api/logout', async (req, res) => {
 route('GET', '/api/me', async (req, res, ctx) => {
   await catchUp();
   const u = await userById(ctx.user.id);
-  send(res, 200, { user: publicUser(await withImage(u)), state: await buildState(u, Date.now()), oath: (await MG.oathNeed(u.id)) ? MG.OATH : undefined });      // 마법소녀 이벤트 첫 입장: 맹세 주문을 적어야 들어갈 수 있음
+  send(res, 200, { user: publicUser(await withImage(u)), state: await buildState(u, Date.now()) });
 });
 
 route('GET', '/api/state', async (req, res, ctx) => {
@@ -1169,7 +1162,7 @@ route('GET', '/api/gw/profile', async (req, res, ctx) => {
   const f = row ? await userById(row.user_id) : null;
   if (!f) return fail(res, 404, 'not_found');
   const me = f.id === ctx.user.id, fr = me || await isFriend(ctx.user.id, f.id);
-  const base = { hn: f.hunter_name, rank: f.rank, image: imgUrl(f.id, f.img_ver), friend: fr, me, mg: await MG.profileExtra(f.id) };
+  const base = { hn: f.hunter_name, rank: f.rank, image: imgUrl(f.id, f.img_ver), friend: fr, me };
   if (f.is_private && !me && !fr) return send(res, 200, { profile: Object.assign(base, { priv: true, bio: f.bio || '', pins: [], traits: traitsOf((await withText(f)).traits), ach: null }) });
   await syncAchEarned(f, Date.now(), true);
   const a = await db.get(`SELECT a.name, a.descr, e.at FROM ach_earned e JOIN achievements a ON a.id = e.ach_id
@@ -1444,7 +1437,6 @@ route('POST', '/api/friends/rescue', async (req, res, ctx) => {
 const EQ_BY_ID = new Map(G.EQUIPS.map(e => [e.id, e]));
 const CT = CTX.install({ db, route, send, fail, limited, userById, grantGold, grantExp, logAcquire, giveItem, EQ_BY_ID, HP });      // 상시 컨텐츠 12종
 const FARM = FARMX.install({ db, route, send, fail, limited, grantGold, grantExp, logAcquire, giveItem, userByCode, isFriend, normCode });      // 농장
-const MG = require('./_magic').install({ db, route, send, fail, limited, userById, userByCode, isFriend, applyItemEffect, themeState, CT, normCode, grantGold, grantExp, logAcquire, placeName: G.placeName, pvpMine, compFx: c => compFx(c), G });      // 마법소녀 이벤트
 const EQ_BY_NAME = new Map(G.EQUIPS.map(e => [e.name, e]));
 const eqBonusOf = e => { if (e.bonus) return { stat: e.bonus.stat, val: e.bonus.val }; const sl = G.EQ_SLOTS[e.slot], gi = 'CBAS'.indexOf(e.grade); return { stat: sl.stat, val: sl.v[gi] }; };      // e.bonus: 이벤트 가면처럼 능력치를 직접 지정한 장비
 const EQ_STAT_KO = { str: ['근력', ''], agi: ['민첩', ''], luck: ['행운', ''], hpGuard: ['체력 피해 감소', '%'], taintRes: ['오염도 증가 감소', '%'] };
@@ -1455,24 +1447,13 @@ async function equipBonus(uid) {
   b.hpGuard = Math.min(80, b.hpGuard); b.taintRes = Math.min(70, b.taintRes);
   return b;
 }
-// 착용 중인(내구도가 남은) 무기의 속성 — 없으면 '' (몬스터 속성 상성: 턴제 전투의 [속성 공격])
 const eqPlusVal = (val, plus) => Math.round(val * (1 + 0.1 * (Number(plus) || 0)) * 10) / 10;
 // 장비 + 요리 버프·운세·요일 보너스 (토벌·턴제 전투용. PVP 에는 쓰지 않음)
 async function fullBonus(uid, now) {
   const b = Object.assign({}, await equipBonus(uid)), c = await CT.bonus(uid, now || Date.now());
   ['str', 'agi', 'luck', 'hpGuard', 'taintRes'].forEach(k => { b[k] = (b[k] || 0) + (c[k] || 0); });
-  b.hpGuard = Math.min(80, b.hpGuard); b.taintRes = Math.min(70, b.taintRes); b.elemMul = c.elem;
+  b.hpGuard = Math.min(80, b.hpGuard); b.taintRes = Math.min(70, b.taintRes);
   return b;
-}
-async function weaponPlus(uid) {
-  const rows = await db.all('SELECT key, plus FROM equip_inv WHERE user_id = ? AND equipped = 1 AND dur > 0', [uid]);
-  for (const r of rows) { const e = EQ_BY_ID.get(r.key); if (e && e.slot === 'weapon') return Number(r.plus) || 0; }
-  return 0;
-}
-async function weaponEl(uid) {
-  const rows = await db.all('SELECT key FROM equip_inv WHERE user_id = ? AND equipped = 1 AND dur > 0', [uid]);
-  for (const r of rows) { const e = EQ_BY_ID.get(r.key); if (e && e.slot === 'weapon' && e.el) return e.el; }
-  return '';
 }
 const withEq = (st, eb) => Object.assign({}, st, { agi: (Number(st.agi) || 0) + eb.agi, luck: (Number(st.luck) || 0) + eb.luck, str: (Number(st.str) || 0) + eb.str });
 const eqTaint = (t, eb) => Math.max(0, Math.round(t * (1 - eb.taintRes / 100) * 10) / 10);
@@ -1483,7 +1464,7 @@ async function equipWear(uid) { await db.run('UPDATE equip_inv SET dur = dur - 1
 const EQ_MAX_OWN = 40;
 const eqView = e => { const x = eqBonusOf(e), sl = G.EQ_SLOTS[e.slot], g = G.EQ_GRADE[e.grade];
   const sk = e.bonus ? EQ_STAT_KO[e.bonus.stat] : [sl.ko_stat, sl.unit];
-  return { id: e.id, name: e.name, slot: e.slot, slotKo: sl.ko, grade: e.grade, desc: e.desc, stat: sk[0], val: x.val, unit: sk[1], maxDur: g.dur, repair: g.repair, el: e.el || undefined }; };
+  return { id: e.id, name: e.name, slot: e.slot, slotKo: sl.ko, grade: e.grade, desc: e.desc, stat: sk[0], val: x.val, unit: sk[1], maxDur: g.dur, repair: g.repair }; };
 route('GET', '/api/equip', async (req, res, ctx) => {
   const inv = new Map((await db.all('SELECT item, qty FROM inventory WHERE user_id = ? AND qty > 0', [ctx.user.id])).map(r => [r.item, Number(r.qty)]));
   const mine = await db.all('SELECT id, key, dur, equipped, plus FROM equip_inv WHERE user_id = ? ORDER BY equipped DESC, id', [ctx.user.id]);
@@ -1515,7 +1496,6 @@ route('POST', '/api/equip/craft', async (req, res, ctx) => {
   } catch (err) { await restore(); throw err; }
   await db.run('DELETE FROM inventory WHERE user_id = ? AND qty <= 0', [cur.id]);
   await logAcquire(cur.id, 'item', e.name + ' (' + e.grade + '급 장비)', 1, '장비 조합', Date.now());
-  await MG.act(cur.id, 'craft').catch(() => {});      // 마법 학교 수업 기록
   send(res, 200, { ok: true, name: e.name, grade: e.grade });
 });
 route('POST', '/api/equip/wear', async (req, res, ctx) => {
@@ -1777,7 +1757,6 @@ route('POST', '/api/craft', async (req, res, ctx) => {
   } catch (e) { await restore(); throw e; }
   await db.run('DELETE FROM inventory WHERE user_id = ? AND qty <= 0', [cur.id]);
   await logAcquire(cur.id, 'item', rc.name, 1, '조합', Date.now());
-  await MG.act(cur.id, 'craft').catch(() => {});      // 마법 학교 수업 기록
   send(res, 200, { ok: true, item: rc.name });
 });
 route('GET', '/api/gifts', async (req, res, ctx) => {
@@ -1817,6 +1796,22 @@ async function cleanupMagicalOnce() {
   if (await db.get("SELECT 1 AS x FROM settings WHERE key = 'mgl_cleanup_1'")) return;
   await db.run(`DELETE FROM inventory WHERE item IN (${GONE_ITEMS.map(() => '?').join(',')})`, GONE_ITEMS);
   await db.run("INSERT INTO settings (key, value) VALUES ('mgl_cleanup_1', '1') ON CONFLICT(key) DO NOTHING");
+}
+// 두 번째 마법소녀 이벤트·속성 기능도 코드에서 지웠습니다. 서버가 켜진 뒤 첫 요청 때 한 번만, 남아 있던 '속성 룬'을 산 값(1개 3,000 G) 그대로 골드로 돌려주고 치웁니다.
+// (마물 친구 기록은 기기의 '마물 친구' 앱에서 그대로 이어집니다. 받은 업적·칭호도 그대로. 이벤트 표는 DB에 남지만 더는 쓰이지 않습니다. 끝나면 settings 에 'mgl_cleanup_2' 표시가 남습니다.)
+const OLD_RUNES = ['화염', '빙결', '물', '번개', '대지', '독', '폭발', '신성', '비전', '어둠'].map(k => k + ' 속성 룬'), OLD_RUNE_PRICE = 3000;
+let mgl2Gone = false;
+async function cleanupMagical2Once() {
+  if (mgl2Gone) return; mgl2Gone = true;
+  const mark = await db.run("INSERT INTO settings (key, value) VALUES ('mgl_cleanup_2', '1') ON CONFLICT(key) DO NOTHING");
+  if (mark.changes !== 1) return;      // 이미 했거나 다른 서버가 하는 중
+  const now = Date.now(), rows = await db.all(`SELECT user_id, item, qty FROM inventory WHERE item IN (${OLD_RUNES.map(() => '?').join(',')}) AND qty > 0`, OLD_RUNES);
+  for (const r of rows) {
+    const d = await db.run('DELETE FROM inventory WHERE user_id = ? AND item = ?', [r.user_id, r.item]);
+    if (d.changes !== 1) continue;
+    const g = Number(r.qty) * OLD_RUNE_PRICE;
+    await grantGold(r.user_id, g); await logAcquire(r.user_id, 'gold', '골드', g, r.item + ' ×' + r.qty + ' 환불 (속성 기능 종료)', now);
+  }
 }
 // 할로윈 이벤트를 코드에서 지웠습니다. 서버가 켜진 뒤 첫 요청 때 한 번만 남은 '도깨비 불씨'를 치웁니다(가면 4종은 장비로 계속 착용 가능, 새로 조합 불가).
 // 이벤트 표(ev_wish · ev_claims · ev_house · ev_house_chat · ember_log)는 DB에 남지만 더는 쓰이지 않습니다. 끝나면 settings 에 'hlw_cleanup_1' 표시가 남습니다.
@@ -1918,7 +1913,6 @@ route('POST', '/api/raise/act', async (req, res, ctx) => {
     if (t.changes !== 1) return fail(res, 400, 'no_food');
     await db.run('UPDATE user_mons SET sat = ?, sat_at = ?, fed_last = ? WHERE user_id = ? AND mon_id = ?', [Math.min(100, st.full + RAISE.FEED), now, now, uid, id]);
     const gain = await addBond(uid, id, row, RAISE.FEED_BOND, now);
-    MG.act(uid, 'raise').catch(() => {});      // 마법소녀 이벤트: 마법 학교 수업 기록
     return out({ gain, want: RAISE.FEED_BOND });
   }
   if (act === 'bath') {
@@ -1926,7 +1920,6 @@ route('POST', '/api/raise/act', async (req, res, ctx) => {
     if (st.clean >= 100) return fail(res, 400, 'clean');
     await db.run('UPDATE user_mons SET clean = ?, clean_at = ?, bath_last = ? WHERE user_id = ? AND mon_id = ?', [Math.min(100, st.clean + RAISE.BATH), now, now, uid, id]);
     const gain = await addBond(uid, id, row, RAISE.BATH_BOND, now);
-    MG.act(uid, 'raise').catch(() => {});
     return out({ gain, want: RAISE.BATH_BOND });
   }
   if (act === 'walk') {
@@ -2130,7 +2123,7 @@ async function pvpStartBattle(uid, me, oid, o, now, casual) {
     const names = await db.all('SELECT id, hunter_name FROM users WHERE id IN (?, ?)', [A.id, B.id]);
     const nm = id => (names.find(n => n.id === id) || {}).hunter_name || '(헌터)';
     const side = (X) => ({ name: nm(X.id), stats: X.m.a, fx: compFx(X.m.comp), comp: X.m.comp ? { name: X.m.comp.name, nick: X.m.comp.nick, grade: X.m.comp.grade, fx: X.m.comp.hungry ? '배가 고파 힘을 못 써요' : X.m.comp.pvp.name + ' · ' + X.m.comp.pvp.text } : null });
-    const sa = side(A), sb = side(B); sa.cos = await MG.cosOf(A.id); sb.cos = await MG.cosOf(B.id);      // 마법소녀 코스튬 (이벤트 중에만)
+    const sa = side(A), sb = side(B); 
     const info = JSON.stringify({ a: sa, b: sb, ranked: !casual });      // 리그 매칭만 리그 점수에 반영 (일반 매칭·친구 직접 대전은 제외)
     const ins = await db.run('INSERT INTO pvp_live (a_id, b_id, hp_a, hp_b, turn, dl, info, hits, log, upd) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?)',
       [A.id, B.id, PVP.HP, PVP.HP, now + PVP.TURN_MS, info, JSON.stringify({ hits: [0, 0], pool: [0, 0] }), '[]', now]);
@@ -2394,7 +2387,6 @@ route('POST', '/api/move', async (req, res, ctx) => {
   }
   await db.run('UPDATE users SET region = ? WHERE id = ?', [id, ctx.user.id]);
   if (id !== ctx.user.region) await db.run('INSERT INTO visit_counts (user_id, region, n) VALUES (?, ?, 1) ON CONFLICT(user_id, region) DO UPDATE SET n = n + 1', [ctx.user.id, id]);   // 방문 횟수 (업적)
-  if (id !== ctx.user.region) await MG.act(ctx.user.id, 'move').catch(() => {});      // 마법 학교 수업 기록
   send(res, 200, { region: id, country: G.countryOf(id), cwNew });
 });
 
@@ -2446,7 +2438,7 @@ route('POST', '/api/hunt', async (req, res, ctx) => {
   const cd = cm ? null : await db.get('SELECT until FROM fail_cd WHERE user_id = ? AND monster_id = ?', [cur.id, m.id]);
   if (cd && cd.until > now) return fail(res, 429, 'cooldown', { until: cd.until });
   // 내 등급과 같거나 높은 몬스터는 턴제 전투로 진행합니다 (오염 몬스터는 예전처럼 바로 처치)
-  if ((!cm && (G.SPECIAL_MON[m.name] || m.variant || G.isTurnBased(m.rank, cur.rank))) || (cm && m.variant)) {      // 폭주 특수 몬스터(마법소녀 이벤트)도 턴제 전투      // 희귀 변종도 항상 턴제 전투      // 오염 사냥꾼·혈월의 잔영은 등급과 상관없이 항상 턴제 전투
+  if (!cm && (G.SPECIAL_MON[m.name] || G.isTurnBased(m.rank, cur.rank))) {      // 오염 사냥꾼·혈월의 잔영은 등급과 상관없이 항상 턴제 전투
     const bv = await battleStart(cur, m, myStats, now);
     if (bv.error) return fail(res, 409, bv.error, { battle: bv.view });
     return send(res, 200, { result: 'battle', battle: bv.view });
@@ -2468,7 +2460,7 @@ async function huntWin(cur, m, eb, now) {
   const hl = m.name === '오염 사냥꾼' ? await hunterLv(cur.id) : 0, hr = hl > 0 ? G.hunterScale(hl).reward : 1;
   let before = 0; try { before = Number(JSON.parse(cur.stats).taint) || 0; } catch (_) {}
   const cx = await CT.onKill(cur, m, now, { taint: before });      // 요리·운세·시간대 배율, 변종 보상, 칭호 조건
-  const mgPet = await MG.onPurify(cur.id, m, now).catch(() => null);      // 마법소녀 이벤트: 낮은 확률로 '착해진 마물'이 따라옴
+  const newPet = await FARM.onHunt(cur.id, m, now).catch(() => null);      // 마물 친구: 낮은 확률로 '착해진 마물'이 따라옴 (api/_farm.js)
   const gain = Math.round(G.KILL_EXP[m.rank] * (sp ? sp.exp : 1) * hr * cx.mul);
   const r = await grantExp(cur.id, gain);
   const gold = Math.round(G.rollGold(m.rank) * (sp ? sp.gold : 1) * hr * cx.gmul); await grantGold(cur.id, gold);
@@ -2489,8 +2481,8 @@ async function huntWin(cur, m, eb, now) {
   await logHunt(cur.id, m, 'success', gain, now);
   await logAcquire(cur.id, 'exp', '경험치', gain, m.name + ' 토벌', now);
   await logAcquire(cur.id, 'gold', '골드', gold, m.name + ' 토벌', now);
-  if (mgPet) note = (note ? note + ' · ' : '') + '✦ 착해진 마물 ‘' + mgPet.ko + '’이(가) 따라왔어요 (육성 앱 · 마물 친구)';
-  return { payload: { result: 'success', gain, gold, taint, taintNow, levelUp: r.up, lv: r.lv, exp: r.exp, note: note || undefined, mgPet: mgPet || undefined } };
+  if (newPet) note = (note ? note + ' · ' : '') + '착해진 마물 ‘' + newPet.ko + '’이(가) 따라왔어요 (기기 · 마물 친구)';
+  return { payload: { result: 'success', gain, gold, taint, taintNow, levelUp: r.up, lv: r.lv, exp: r.exp, note: note || undefined, newPet: newPet || undefined } };
 }
 // 토벌 실패 처리
 async function huntLose(cur, m, myStats, eb, now) {
@@ -2516,7 +2508,7 @@ async function huntLose(cur, m, myStats, eb, now) {
 // ═════════════ 턴제 전투 ═════════════
 const btView = (b, extra) => Object.assign({
   mon: b.mname, rank: b.mrank, mhp: b.mhp, mmax: b.mmax, php: b.php, pmax: b.pmax, round: b.round, intent: b.intent,
-  heavyCd: b.cd_heavy, guarded: !!b.buff, melem: b.mvar || G.elemOf(b.mname), variant: !!b.mvar, wel: b.wel || '', elemCd: Number(b.cd_elem) || 0, log: (() => { try { return JSON.parse(b.log); } catch (_) { return []; } })(), id: b.monster_id,
+  heavyCd: b.cd_heavy, guarded: !!b.buff, log: (() => { try { return JSON.parse(b.log); } catch (_) { return []; } })(), id: b.monster_id,
 }, extra || {});
 async function battleLive(uid, now) {
   const b = await db.get('SELECT user_id, monster_id, mname, mrank, mhp, mmax, php, pmax, round, intent, cd_heavy, buff, log, ver, started, upd, cd_elem, wel, mvar FROM battles WHERE user_id = ?', [uid]);
@@ -2533,29 +2525,13 @@ async function battleStart(cur, m, myStats, now) {
   const have = await battleLive(cur.id, now);
   if (have) return have.monster_id === m.id ? { view: btView(have) } : { error: 'in_battle', view: btView(have) };
   const pl = G.btPlayer(cur.lv, myStats), hl = m.name === '오염 사냥꾼' ? await hunterLv(cur.id) : 0, mo = G.btMon(m.rank, m.name, pl, hl);
-  if (m.variant) { mo.hp = Math.round(mo.hp * CT.VARIANT_MUL); mo.atk = Math.round(mo.atk * CT.VARIANT_MUL); }      // 희귀 변종: 체력·공격력 ×1.5
-  const log = JSON.stringify([(m.variant ? '변종 ' : '') + m.name + '이(가) 나타났다!' + (hl > 0 ? ' (강화 ' + hl + '단계)' : '') + ' 전투 시작.']);
-  const wel = await weaponEl(cur.id);
+  const log = JSON.stringify([m.name + '이(가) 나타났다!' + (hl > 0 ? ' (강화 ' + hl + '단계)' : '') + ' 전투 시작.']);
   const ins = await db.run('INSERT OR IGNORE INTO battles (user_id, monster_id, mname, mrank, mhp, mmax, php, pmax, round, intent, cd_heavy, buff, log, ver, started, upd, cd_elem, wel, mvar) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0, 0, ?, 0, ?, ?, 0, ?, ?)',
-    [cur.id, m.id, m.name, m.rank, mo.hp, mo.hp, pl.max, pl.max, 'atk', log, now, now, wel, m.variant || '']);
+    [cur.id, m.id, m.name, m.rank, mo.hp, mo.hp, pl.max, pl.max, 'atk', log, now, now, '', '']);
   const b = await db.get('SELECT user_id, monster_id, mname, mrank, mhp, mmax, php, pmax, round, intent, cd_heavy, buff, log, ver, started, upd, cd_elem, wel, mvar FROM battles WHERE user_id = ?', [cur.id]);
   if (ins.changes !== 1 && b.monster_id !== m.id) return { error: 'in_battle', view: btView(b) };
   return { view: btView(b) };
 }
-// 몬스터 속성 도감: 속성별 몬스터 · 속성 무기 · 지금 무기 속성 (기기 앱 '속성 도감', 마법소녀 테마일 때만)
-route('GET', '/api/affinity', async (req, res, ctx) => {
-  if ((await themeState()) !== 'magic') return fail(res, 404, 'event_off');      // 속성 도감은 마법소녀 테마(이벤트)일 때만
-  const monsters = {}, weapons = {};
-  G.ELEM_KEYS.forEach(k => { monsters[k] = []; weapons[k] = []; });
-  const names = [].concat(...['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS'].map(r => (G.MON[r] || []).map(n => n + ' (' + r + ')')), ['오염 사냥꾼', '혈월의 잔영']);
-  // 모든 항목은 미공개로 시작: 스킬을 써 본 몬스터(ct_aff)만 이름이 보이고, 그런 몬스터가 하나라도 있는 속성만 열림
-  const seen = await db.all('SELECT mon, el FROM ct_aff WHERE user_id = ?', [ctx.user.id]), seenMon = new Set(seen.map(r => r.mon)), open = {}, total = {};
-  seen.forEach(r => { open[r.el] = true; });
-  names.forEach(n => { const base = n.replace(/ \([A-Z]+\)$/, ''), k = G.elemOf(base); total[k] = (total[k] || 0) + 1; if (seenMon.has(base)) monsters[k].push(n); });
-  seen.forEach(r => { if (!names.some(n => n.replace(/ \([A-Z]+\)$/, '') === r.mon) && monsters[r.el] && !monsters[r.el].includes(r.mon)) monsters[r.el].push(r.mon); });      // 변종처럼 원래 속성과 다른 몬스터
-  G.EQUIPS.forEach(e => { if (e.slot === 'weapon' && e.el && !e.legacy) weapons[e.el].push(e.name); });
-  send(res, 200, { monsters, weapons, myEl: await weaponEl(ctx.user.id), open: Object.keys(open), total });
-});
 route('GET', '/api/battle', async (req, res, ctx) => {
   const b = await battleLive(ctx.user.id, Date.now());
   send(res, 200, { battle: b ? btView(b) : null });
@@ -2563,36 +2539,18 @@ route('GET', '/api/battle', async (req, res, ctx) => {
 route('POST', '/api/battle/act', async (req, res, ctx) => {
   if (await limited('btl:' + ctx.user.id, 120, 60000)) return fail(res, 429, 'rate_limited');
   const now = Date.now(), action = String(ctx.body.action || '');
-  if (!['attack', 'heavy', 'guard', 'flee', 'elem'].includes(action)) return fail(res, 400, 'bad_action');
+  if (!['attack', 'heavy', 'guard', 'flee'].includes(action)) return fail(res, 400, 'bad_action');
   const cur = await userById(ctx.user.id);
   const b = await battleLive(cur.id, now);
   if (!b) return fail(res, 404, 'no_battle');
   if (corruptLock(cur, now)) return fail(res, 409, 'corrupted', { until: cur.corrupt_until });
   if (action === 'heavy' && b.cd_heavy > 0) return fail(res, 409, 'heavy_cd', { battle: btView(b) });
-  const wel = await weaponEl(cur.id);      // 전투 중 무기를 바꿨을 수도 있어 매번 다시 확인
-  // 마법소녀 이벤트: 속성 마법 — 계약한 요정의 기본 속성 · 입은 마법 의상 · 속성 룬(1개 = 1번) 중 고른 속성으로 공격
-  const mgEl = action === 'elem' && ctx.body.el ? await MG.elemCheck(cur.id, String(ctx.body.el), wel) : null;
-  if (action === 'elem' && ctx.body.el && !mgEl) return fail(res, 409, 'no_elem', { battle: btView(Object.assign({}, b, { wel })) });
-  const useEl = mgEl ? mgEl.el : wel;
-  if (action === 'elem' && !useEl) return fail(res, 409, 'no_elem', { battle: btView(Object.assign({}, b, { wel })) });
-  if (action === 'elem' && Number(b.cd_elem) > 0) return fail(res, 409, 'elem_cd', { battle: btView(b) });
-  if (mgEl && mgEl.src === 'rune' && !(await MG.runeUse(cur.id, useEl))) return fail(res, 409, 'no_rune', { battle: btView(b) });
-  if (action === 'elem') await MG.elemUsed(cur.id, useEl).catch(() => {});      // 가장 많이 쓴 속성 기록 (폭주 몬스터의 속성)
   const m = await db.get('SELECT id, region, name, rank, spawned_at, owner_id, rumor_id, corrupt_of, variant FROM monsters WHERE id = ?', [b.monster_id]);
   const eb = await fullBonus(cur.id, now), myStats = withEq(JSON.parse(cur.stats), eb);
   const pl = G.btPlayer(cur.lv, myStats), hl = b.mname === '오염 사냥꾼' ? await hunterLv(cur.id) : 0, mo = G.btMon(b.mrank, b.mname, pl, hl), BT = G.BT;
-  if (b.mvar) mo.atk = Math.round(mo.atk * CT.VARIANT_MUL);
   const log = [];
-  let mhp = b.mhp, php = b.php, buff = b.buff, cd = Math.max(0, b.cd_heavy - 1), cdE = Math.max(0, (Number(b.cd_elem) || 0) - 1), outcome = null, hit = null;
-  const mel = b.mvar || G.elemOf(b.mname);
-  // 속성 도감 해금: 몬스터에게 스킬(강타·속성 공격)을 직접 써 보면 그 몬스터와 속성이 도감에 열림
-  let afxNew = null;
-  if (action === 'heavy' || action === 'elem') {
-    const had = await db.get('SELECT 1 AS x FROM ct_aff WHERE user_id = ? AND el = ?', [cur.id, mel]);
-    const ins = await db.run('INSERT INTO ct_aff (user_id, mon, el, at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id, mon) DO NOTHING', [cur.id, b.mname, mel, now]);
-    if (ins.changes === 1 && (await themeState()) === 'magic') afxNew = { mon: b.mname, el: mel, newEl: !had };
-  }
-  const sendB = o => send(res, 200, afxNew ? Object.assign(o, { afxNew }) : o);
+  let mhp = b.mhp, php = b.php, buff = b.buff, cd = Math.max(0, b.cd_heavy - 1), outcome = null, hit = null;
+  const sendB = o => send(res, 200, o);
   const rr = (lo, hi) => lo + Math.random() * (hi - lo);
   // 내 행동
   if (action === 'flee') {
@@ -2601,9 +2559,8 @@ route('POST', '/api/battle/act', async (req, res, ctx) => {
   } else if (action === 'guard') {
     buff = 1; log.push('방어 자세를 취했다. (이번 라운드 피해 감소 · 다음 공격 강화)');
   } else {
-    let ok = true, mul = 1, aff = 1;
+    let ok = true, mul = 1;
     if (action === 'heavy') { mul = BT.heavy.mul; cd = BT.heavy.cd; ok = Math.random() < BT.heavy.hit; }
-    if (action === 'elem') { aff = G.affMul(useEl, mel); mul = BT.elem.mul * aff * (eb.elemMul || 1); cdE = (await weaponPlus(cur.id)) >= 10 ? 1 : BT.elem.cd; if (aff > 1) await CT.bump(cur.id, 'weak', 1); }      // +10 속성 무기는 1라운드만 쉼 · 요리 버프
     if (!ok) log.push('강타가 빗나갔다!');
     else {
       let dmg = pl.atk * mul * rr(0.85, 1.15);
@@ -2614,9 +2571,8 @@ route('POST', '/api/battle/act', async (req, res, ctx) => {
       const sp = G.SPECIAL_MON[b.mname];
       const held = !!(sp && sp.minRounds && mhp <= 0 && b.round < sp.minRounds + G.hunterScale(hl).rounds);      // 오염 사냥꾼: 10라운드가 지나기 전에는 쓰러지지 않음
       if (held) mhp = 1;
-      hit = { action, dmg, crit, el: action === 'elem' ? useEl : '', mul: aff };
-      const elTxt = action === 'elem' ? G.ELEMS[useEl].ko + (mgEl && mgEl.src !== 'weapon' ? ' 속성 마법! ' : ' 속성 공격! ') + (aff > 1 ? '약점을 찔렀다! ' : aff < 1 ? '내성에 막혔다… ' : '') : '';
-      log.push((action === 'elem' ? elTxt : action === 'heavy' ? '강타! ' : '공격! ') + b.mname + '에게 ' + dmg + ' 피해' + (crit ? ' (치명타!)' : '') + (action === 'elem' && aff !== 1 ? ' (×' + aff + ')' : '') + '.');
+      hit = { action, dmg, crit };
+      log.push((action === 'heavy' ? '강타! ' : '공격! ') + b.mname + '에게 ' + dmg + ' 피해' + (crit ? ' (치명타!)' : '') + '.');
       if (held) log.push(b.mname + '은(는) 쓰러지지 않고 버텨냈다!');
     }
   }
@@ -2643,8 +2599,8 @@ route('POST', '/api/battle/act', async (req, res, ctx) => {
   const prevLog = (() => { try { return JSON.parse(b.log); } catch (_) { return []; } })();
   const nlog = prevLog.concat(['— ' + b.round + '라운드 —'], log).slice(-40);
   if (!outcome) {
-    const w = await db.run('UPDATE battles SET mhp = ?, php = ?, round = ?, intent = ?, cd_heavy = ?, buff = ?, log = ?, ver = ver + 1, upd = ?, cd_elem = ?, wel = ? WHERE user_id = ? AND ver = ?',
-      [mhp, php, round, intent, cd, buff, JSON.stringify(nlog), now, cdE, wel, cur.id, b.ver]);
+    const w = await db.run('UPDATE battles SET mhp = ?, php = ?, round = ?, intent = ?, cd_heavy = ?, buff = ?, log = ?, ver = ver + 1, upd = ? WHERE user_id = ? AND ver = ?',
+      [mhp, php, round, intent, cd, buff, JSON.stringify(nlog), now, cur.id, b.ver]);
     if (w.changes !== 1) return fail(res, 409, 'busy');
     const nb = await db.get('SELECT user_id, monster_id, mname, mrank, mhp, mmax, php, pmax, round, intent, cd_heavy, buff, log, ver, started, upd, cd_elem, wel, mvar FROM battles WHERE user_id = ?', [cur.id]);
     return sendB({ done: false, battle: btView(nb, { last: log, hit }) });
@@ -2652,7 +2608,7 @@ route('POST', '/api/battle/act', async (req, res, ctx) => {
   // 전투 종료: 먼저 전투 기록을 지워 한 번만 정산합니다
   const del = await db.run('DELETE FROM battles WHERE user_id = ? AND ver = ?', [cur.id, b.ver]);
   if (del.changes !== 1) return fail(res, 409, 'busy');
-  const finalView = btView(Object.assign({}, b, { mhp, php, round: b.round, intent: b.intent, log: JSON.stringify(nlog), cd_heavy: cd, buff, cd_elem: cdE, wel }), { last: log, hit });
+  const finalView = btView(Object.assign({}, b, { mhp, php, round: b.round, intent: b.intent, log: JSON.stringify(nlog), cd_heavy: cd, buff }), { last: log, hit });
   if (outcome === 'fled') return sendB({ done: true, outcome, battle: finalView, result: null });
   if (!m) return sendB({ done: true, outcome: 'fled', battle: finalView, result: null });
   if (outcome === 'win') {
@@ -2763,7 +2719,7 @@ route('GET', '/api/friend/profile', async (req, res, ctx) => {
   send(res, 200, { profile: { code: f.code, hn: f.hunter_name, rank: f.rank, image: imgUrl(f.id, f.img_ver), title: await CT.titleOf(f.id),
     region: G.placeLong(f.region), ach: a ? { name: a.name, desc: a.descr, at: a.at } : null,
     bio: f.bio || '', pins: pinnedList(f, await loadAch()).map(p => p.name), traits: traitsOf((await withText(f)).traits),
-    corrupt: !!f.corrupt_flag, canRescue: !!f.corrupt_flag && !!(await findCure(u.id)), mg: await MG.profileExtra(f.id) } });
+    corrupt: !!f.corrupt_flag, canRescue: !!f.corrupt_flag && !!(await findCure(u.id)) } });
 });
 
 
@@ -3920,30 +3876,9 @@ async function maintState() {
   maintCache = { at: now, on: m.maint_on === undefined ? true : m.maint_on === '1', msg: m.maint_msg || '' };
   return maintCache;
 }
-// ── 화면 테마: 관리자 페이지에서 '기본 / 마법소녀' 중 하나를 고르면 모든 헌터 화면에 적용됩니다 (장식·색만 바뀌고 게임 내용은 그대로) ──
-const THEMES = ['none', 'magic'];      // 예전에 저장된 'halloween' 값은 '기본'으로 처리
-let themeCache = { at: 0, v: 'none' };
-async function themeState() {
-  const now = Date.now();
-  if (now - themeCache.at < 3000) return themeCache.v;
-  const r = await db.get("SELECT value FROM settings WHERE key = 'site_theme'");
-  themeCache = { at: now, v: r && THEMES.includes(r.value) ? r.value : 'none' };
-  return themeCache.v;
-}
-route('GET', '/api/admin/theme', async (req, res) => { send(res, 200, { theme: await themeState() }); }, { auth: false, admin: true });
-route('POST', '/api/admin/theme', async (req, res, ctx) => {
-  const v = String(ctx.body.theme || '');
-  if (!THEMES.includes(v)) return fail(res, 400, 'bad_theme');
-  const was = await themeState();
-  await db.run("INSERT INTO settings (key, value) VALUES ('site_theme', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [v]);
-  themeCache = { at: Date.now(), v };
-  if (v === 'magic' && was !== 'magic') await MG.newEpoch();      // 마법소녀 이벤트를 새로 켜면 모두 다시 맹세 주문부터
-  send(res, 200, { theme: v });
-}, { auth: false, admin: true });
 route('GET', '/api/maintenance', async (req, res) => {
   const m = await maintState();
-  const th = await themeState();
-  send(res, 200, { on: m.on, message: m.on ? m.msg : '', mgl: th === 'magic' });      // mgl: 마법소녀 화면 테마를 켤지 — 관리자 페이지의 '화면 테마' 설정
+  send(res, 200, { on: m.on, message: m.on ? m.msg : '' });
 }, { auth: false });
 route('GET', '/api/admin/bgm', async (req, res) => {
   bgmCache.at = 0;
@@ -3990,6 +3925,7 @@ async function handle(req, res) {
     await removeOldTestAccount().catch(() => {});
     await resetPvpRecordsOnce().catch(() => { pvpRecReset = false; });
     await cleanupMagicalOnce().catch(() => { mglGone = false; });
+    await cleanupMagical2Once().catch(e => { console.error('[mgl_cleanup_2]', e); });
     await cleanupHalloweenOnce().catch(() => { hlwGone = false; });
     if (req.method !== 'GET') {
       const origin = req.headers.origin;
