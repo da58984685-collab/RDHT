@@ -912,9 +912,6 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--deep);outline-offset:
 .btl-log p{margin:0}.btl-log p.rd{color:var(--sub);margin-top:4px}
 .btl-acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 @media (max-width:440px){.btl-acts{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.btl-ar{margin:8px 0 12px}
-.btl-el{display:inline-flex;align-items:center;gap:3px;font-size:.76rem;font-weight:700}
-#btlelem{display:inline-flex;align-items:center;justify-content:center;gap:4px}#btlelem img{width:18px;height:18px;image-rendering:pixelated}
 .btl-acts button{min-height:44px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:6px;font:inherit;font-weight:700;cursor:pointer}
 .btl-acts button:hover:not(:disabled){border-color:var(--red2)}.btl-acts button:disabled{opacity:.45;cursor:default}
 .btl-res{margin:10px 0;font-size:.95rem;line-height:1.55;text-align:center}.btl-res.win{color:#f0b93a}.btl-res.lose{color:#ff8a94}
@@ -925,7 +922,6 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--deep);outline-offset:
 .bigapp[data-app="att"] .big-p,.bigapp[data-app="fort"] .big-p{width:min(520px,100%)}
 .bigapp[data-app="exped"] .big-p,.bigapp[data-app="pvs"] .big-p{width:min(620px,100%)}
 .bigapp[data-app="pvp"] .big-p{width:min(680px,100%)}
-.bigapp[data-app="mgs"] .big-p,.bigapp[data-app="mgsch"] .big-p{width:min(560px,100%)}
 .bigapp[data-app="heal"] .big-p{width:min(720px,100%)}
 .big-p .ph-scr{flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;border:0;border-radius:0;padding:16px 18px;font-size:1rem}
 .big-p .app-list{font-size:.95rem;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
@@ -1147,17 +1143,12 @@ input[type=checkbox]:focus-visible{outline:2px solid var(--deep);outline-offset:
 .ct-tt-l li small{color:var(--sub);font-size:.72rem}.ct-tt-l li .ach-btn{margin-left:auto}.ct-tt-l li.lock{opacity:.55}
 .ex-rank{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.8rem}
 .ex-rank ol{margin:6px 0;padding-left:18px;line-height:1.6}.ex-rank li.me{color:#f0c75e;font-weight:700}.ex-rank small{color:var(--sub);font-size:.72rem}
-.al.var{border-left-color:#f0c75e;box-shadow:inset 0 0 0 1px rgba(240,199,94,.45)}.al-var{display:inline-block;white-space:nowrap;vertical-align:1px;line-height:1.5;margin-left:6px;padding:0 6px;border:1px solid #f0c75e;border-radius:8px;font-size:.68rem;color:#f0c75e}
 .ct-room{display:flex;flex-direction:column;gap:8px;padding:6px 0}
 </style>
-<!-- 화면 테마: 관리자 페이지의 '화면 테마'에서 '마법소녀'를 고르면 켜집니다. 오리지널 화면으로만 쓰려면 아래 한 줄을 지우세요. -->
+<!-- 화면 다듬기 (ui.css · ui.js): 이 두 줄을 지우면 원래 화면으로 돌아갑니다. -->
 <link rel="stylesheet" href="ui.css">
 <script src="ui.js" defer></script>
-<script src="magic.js"></script>
-<!-- 몬스터 속성 상성: 전투 연출 · 속성 도감 그림 (effects: pixelfx by Patch, MIT). 이 줄을 지워도 게임은 동작합니다(그림만 빠짐). -->
-<script src="affinity.js" defer></script>
-<link rel="stylesheet" href="mg.css">
-<script src="mg.js" defer></script>
+<!-- 힐링(농장 · 화분 · 아지트)과 마물 친구 돌보기 화면 -->
 <script src="farm.js" defer></script>
 <style>
 /* iOS(Safari·인앱 브라우저): 글자 크기가 16px 보다 작은 입력칸을 누르면 화면이 자동으로 확대되어 가로로 늘어나고 UI 가 깨져 보임 → iOS 에서만 입력칸 글자를 16px 로 고정.
@@ -1172,8 +1163,6 @@ body{overflow-x:clip}      /* 어떤 요소가 넘쳐도 화면 전체가 가로
 /* Lucian UX/UI Prompt #353 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#353 */
 /* 출석 도장판 — 원본 '도장이 쌓이는 커피 쿠폰'을 28칸으로 옮김. 스타일은 .u353 안에만 둔다. */
 .u353{--ux-ink:var(--text);--ux-line:var(--line);--ux-accent:var(--red2);--ux-shadow-strong:rgba(0,0,0,.72);--u353-gold:#d9a640;--u353-metal:#2b1d20;--u353-metal2:#47292e}
-html.mgl .u353{--ux-shadow-strong:rgba(120,40,70,.3);--u353-gold:#e8a23c;--u353-metal:#c98aa3;--u353-metal2:#e3aec3}
-html.mgl.mgn .u353{--ux-shadow-strong:rgba(0,0,0,.72);--u353-metal:#4a2a37;--u353-metal2:#6b3d4f}
 .ux.u353,.ux.u353 *,.ux.u353 *::before,.ux.u353 *::after{box-sizing:border-box}
 .ux.u353{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI",Roboto,"Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent;word-break:keep-all;overflow-wrap:break-word}
 :where(.ux.u353) :is(button,input,textarea,select){font:inherit;color:inherit}
@@ -1218,7 +1207,7 @@ html.mgl.mgn .u353{--ux-shadow-strong:rgba(0,0,0,.72);--u353-metal:#4a2a37;--u35
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-heart" viewBox="0 0 7 7"><path d="M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0zM1 4h5v1H1zM2 5h3v1H2zM3 6h1v1H3z"/></symbol>
-<symbol id="i-home" viewBox="0 0 7 7"><path d="M1 0h5v1H1zM0 1h7v1H0zM0 2h2v4H0zM5 2h2v4H5zM0 6h7v1H0z"/></symbol><symbol id="i-dex" viewBox="0 0 7 7"><path d="M0 0h6v1H0zM0 1h1v5H0zM2 2h3v1H2zM2 4h3v1H2zM0 6h7v1H0zM6 1h1v5H6z"/></symbol><symbol id="i-wkr" viewBox="0 0 7 7"><path d="M0 6h7v1H0zM1 3h1v3H1zM3 1h1v5H3zM5 4h1v2H5z"/></symbol><symbol id="i-hof" viewBox="0 0 7 7"><path d="M1 0h5v1H1zM0 1h1v2H0zM6 1h1v2H6zM1 1h5v3H1zM3 4h1v1H3zM2 5h3v1H2zM1 6h5v1H1z"/></symbol><symbol id="i-wnt" viewBox="0 0 7 7"><path d="M3 0h1v2H3zM3 5h1v2H3zM0 3h2v1H0zM5 3h2v1H5zM3 3h1v1H3z"/></symbol><symbol id="i-pvp" viewBox="0 0 7 7"><path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></symbol><symbol id="i-rai" viewBox="0 0 7 7"><path d="M2 0h3v1H2zM1 1h5v2H1zM0 3h7v2H0zM1 5h5v1H1zM2 6h3v1H2z"/></symbol><symbol id="i-note" viewBox="0 0 7 7"><path d="M4 0h3v1H4zM4 1h1v3H4zM6 1h1v1H6zM1 4h4v1H1zM0 5h5v1H0zM1 6h3v1H1z"/></symbol><symbol id="i-chk" viewBox="0 0 7 7"><path d="M6 0h1v1H6zM5 1h1v1H5zM0 2h1v1H0zM4 2h1v1H4zM1 3h1v1H1zM3 3h1v1H3zM2 4h1v1H2zM0 6h7v1H0z"/></symbol><symbol id="i-afx" viewBox="0 0 7 7"><path d="M3 0h1v1H3zM2 1h3v1H2zM1 2h2v1H1zM4 2h2v1H4zM0 3h2v1H0zM5 3h2v1H5zM1 4h2v1H1zM4 4h2v1H4zM2 5h3v1H2zM3 6h1v1H3z"/></symbol><symbol id="i-att" viewBox="0 0 7 7"><path d="M0 1h7v6H0zM1 0h1v1H1zM5 0h1v1H5z" opacity=".35"/><path d="M0 1h7v1H0zM2 3h1v1H2zM4 3h1v1H4zM2 5h1v1H2zM4 5h1v1H4z"/></symbol><symbol id="i-fort" viewBox="0 0 7 7"><path d="M1 0h5v7H1z" opacity=".4"/><path d="M1 0h5v1H1zM3 2h1v3H3zM2 3h3v1H2zM1 6h5v1H1z"/></symbol><symbol id="i-cook" viewBox="0 0 7 7"><path d="M2 0h1v1H2zM4 0h1v1H4zM3 1h1v1H3zM0 3h7v1H0zM1 4h5v2H1zM2 6h3v1H2z"/></symbol><symbol id="i-pot" viewBox="0 0 7 7"><path d="M2 0h3v1H2zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3zM1 4h5v1H1zM2 5h3v2H2z"/></symbol><symbol id="i-farm" viewBox="0 0 7 7"><path d="M3 0h1v1H3zM1 1h2v1H1zM4 1h2v1H4zM2 2h1v1H2zM4 2h1v1H4zM3 2h1v3H3zM0 5h7v2H0z"/></symbol><symbol id="i-fish" viewBox="0 0 7 7"><path d="M2 2h3v1H2zM1 3h5v1H1zM2 4h3v1H2zM6 2h1v3H6zM2 3h1v1H2z"/></symbol><symbol id="i-exp" viewBox="0 0 7 7"><path d="M1 0h1v7H1zM2 0h4v1H2zM2 1h5v1H2zM2 2h4v1H2zM2 3h3v1H2z"/></symbol><symbol id="i-mgsch" viewBox="0 0 7 7"><path d="M3 0h1v1H3zM1 1h5v1H1zM0 2h7v1H0zM1 3h5v1H1zM2 4h3v2H2zM6 3h1v3H6z"/></symbol><symbol id="i-mgs" viewBox="0 0 7 7"><path d="M5 0h1v1H5zM4 1h3v1H4zM5 2h1v1H5zM3 3h1v1H3zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/><path d="M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z" opacity=".5"/></symbol><symbol id="i-star" viewBox="0 0 7 7"><path d="M3 0h1v7H3zM0 3h7v1H0zM2 2h3v3H2z"/></symbol>
+<symbol id="i-home" viewBox="0 0 7 7"><path d="M1 0h5v1H1zM0 1h7v1H0zM0 2h2v4H0zM5 2h2v4H5zM0 6h7v1H0z"/></symbol><symbol id="i-dex" viewBox="0 0 7 7"><path d="M0 0h6v1H0zM0 1h1v5H0zM2 2h3v1H2zM2 4h3v1H2zM0 6h7v1H0zM6 1h1v5H6z"/></symbol><symbol id="i-wkr" viewBox="0 0 7 7"><path d="M0 6h7v1H0zM1 3h1v3H1zM3 1h1v5H3zM5 4h1v2H5z"/></symbol><symbol id="i-hof" viewBox="0 0 7 7"><path d="M1 0h5v1H1zM0 1h1v2H0zM6 1h1v2H6zM1 1h5v3H1zM3 4h1v1H3zM2 5h3v1H2zM1 6h5v1H1z"/></symbol><symbol id="i-wnt" viewBox="0 0 7 7"><path d="M3 0h1v2H3zM3 5h1v2H3zM0 3h2v1H0zM5 3h2v1H5zM3 3h1v1H3z"/></symbol><symbol id="i-pvp" viewBox="0 0 7 7"><path d="M0 0h1v1H0zM1 1h1v1H1zM2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM6 0h1v1H6zM5 1h1v1H5zM4 2h1v1H4zM2 4h1v1H2zM1 5h1v1H1zM0 6h1v1H0z"/></symbol><symbol id="i-rai" viewBox="0 0 7 7"><path d="M2 0h3v1H2zM1 1h5v2H1zM0 3h7v2H0zM1 5h5v1H1zM2 6h3v1H2z"/></symbol><symbol id="i-note" viewBox="0 0 7 7"><path d="M4 0h3v1H4zM4 1h1v3H4zM6 1h1v1H6zM1 4h4v1H1zM0 5h5v1H0zM1 6h3v1H1z"/></symbol><symbol id="i-chk" viewBox="0 0 7 7"><path d="M6 0h1v1H6zM5 1h1v1H5zM0 2h1v1H0zM4 2h1v1H4zM1 3h1v1H1zM3 3h1v1H3zM2 4h1v1H2zM0 6h7v1H0z"/></symbol><symbol id="i-pet" viewBox="0 0 7 7"><path d="M1 0h1v2H1zM5 0h1v2H5zM1 1h5v1H1zM0 2h7v4H0zM1 6h5v1H1z" opacity=".45"/><path d="M2 3h1v1H2zM4 3h1v1H4zM3 4h1v1H3z"/></symbol><symbol id="i-att" viewBox="0 0 7 7"><path d="M0 1h7v6H0zM1 0h1v1H1zM5 0h1v1H5z" opacity=".35"/><path d="M0 1h7v1H0zM2 3h1v1H2zM4 3h1v1H4zM2 5h1v1H2zM4 5h1v1H4z"/></symbol><symbol id="i-fort" viewBox="0 0 7 7"><path d="M1 0h5v7H1z" opacity=".4"/><path d="M1 0h5v1H1zM3 2h1v3H3zM2 3h3v1H2zM1 6h5v1H1z"/></symbol><symbol id="i-cook" viewBox="0 0 7 7"><path d="M2 0h1v1H2zM4 0h1v1H4zM3 1h1v1H3zM0 3h7v1H0zM1 4h5v2H1zM2 6h3v1H2z"/></symbol><symbol id="i-pot" viewBox="0 0 7 7"><path d="M2 0h3v1H2zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3zM1 4h5v1H1zM2 5h3v2H2z"/></symbol><symbol id="i-farm" viewBox="0 0 7 7"><path d="M3 0h1v1H3zM1 1h2v1H1zM4 1h2v1H4zM2 2h1v1H2zM4 2h1v1H4zM3 2h1v3H3zM0 5h7v2H0z"/></symbol><symbol id="i-fish" viewBox="0 0 7 7"><path d="M2 2h3v1H2zM1 3h5v1H1zM2 4h3v1H2zM6 2h1v3H6zM2 3h1v1H2z"/></symbol><symbol id="i-exp" viewBox="0 0 7 7"><path d="M1 0h1v7H1zM2 0h4v1H2zM2 1h5v1H2zM2 2h4v1H2zM2 3h3v1H2z"/></symbol><symbol id="i-star" viewBox="0 0 7 7"><path d="M3 0h1v7H3zM0 3h7v1H0zM2 2h3v3H2z"/></symbol>
 <symbol id="i-person" viewBox="0 0 8 8"><path d="M3 0h2v1H3zM2 1h4v2H2zM3 3h2v1H3zM1 4h6v1H1zM0 5h8v3H0z"/></symbol>
 <symbol id="i-chat" viewBox="0 0 8 7"><path d="M0 0h8v5H0zM1 5h2v1H1zM1 6h1v1H1z"/></symbol>
 <symbol id="i-plus" viewBox="0 0 8 8"><path d="M3 0h2v8H3zM0 3h8v2H0z"/></symbol>
@@ -2047,12 +2036,11 @@ html.mgl.mgn .u353{--ux-shadow-strong:rgba(0,0,0,.72);--u353-metal:#4a2a37;--u35
 </div>
 <div class="btl" id="btl" hidden role="dialog" aria-modal="true" aria-labelledby="btltitle"><div class="btl-p">
   <p class="eyebrow">TURN BATTLE</p><h2 id="btltitle">전투</h2>
-  <div class="btl-ar" id="btlar" hidden></div>
-  <div class="btl-m"><div class="btl-n"><span id="btlmn"></span><b id="btlmr"></b><span class="btl-el" id="btlme"></span></div><div class="btl-bar"><i id="btlmb"></i></div><small id="btlmt"></small><p class="btl-int" id="btlint"></p></div>
+  <div class="btl-m"><div class="btl-n"><span id="btlmn"></span><b id="btlmr"></b></div><div class="btl-bar"><i id="btlmb"></i></div><small id="btlmt"></small><p class="btl-int" id="btlint"></p></div>
   <div class="btl-m"><div class="btl-n"><span>나</span></div><div class="btl-bar pl"><i id="btlpb"></i></div><small id="btlpt"></small></div>
   <div class="btl-log" id="btllog" role="log" aria-live="polite"></div>
   <div class="btl-acts" id="btlacts">
-    <button type="button" data-a="attack">공격</button><button type="button" data-a="heavy" id="btlheavy">강타</button><button type="button" data-a="elem" id="btlelem">속성</button><button type="button" data-a="guard">방어</button><button type="button" data-a="flee">도주</button>
+    <button type="button" data-a="attack">공격</button><button type="button" data-a="heavy" id="btlheavy">강타</button><button type="button" data-a="guard">방어</button><button type="button" data-a="flee">도주</button>
   </div>
   <p class="btl-res" id="btlres" hidden></p><button type="button" class="primary" id="btlok" hidden>확인</button>
 </div></div>
@@ -2135,7 +2123,7 @@ function api(method,url,body){
     return r.json().catch(function(){return {}}).then(function(j){j._status=r.status;if(j.error==="maintenance"){maintBypass=false;showMaint(j.message)}return j});
   },function(){clearTimeout(tm);if(DEMO_OK&&url==="/api/login"&&method==="POST"&&body&&body.code&&body.password){DEMO.on=true;return {ok:true,_status:200}}return {error:"network",_status:0}});
 }
-window.api=api;      /* mg.js(마법소녀) 에서 씀 */
+window.api=api;      /* farm.js(힐링 · 마물 친구) 에서 씀 */
 // 기기 앱 목록을 불러오지 못했을 때: 멈춰 있는 '불러오는 중…' 대신 안내와 다시 시도 버튼을 보여줍니다
 function appFail(scr,retry){
   var old=scr.querySelector(".app-empty,.app-list");if(old)old.remove();
@@ -2436,7 +2424,7 @@ var STAT_DEF=[["hp","체력","i-hp"],["taint","오염","i-taint"],["str","근력
 var HUNT_DIFF={F:"쉬움",E:"쉬움",D:"쉬움",C:"보통",B:"보통",A:"어려움",S:"매우 어려움"};
 var curRegion="city",alerts=[],pollTimer=null,skew=0,polling=false,paused=false;
 var sysInit=false,srvUnread=0;
-var SI={remaining:3,resetAt:0,need:10,max:3},pendingList=[],unreadNotices=0,giftUnread=0,unreadMsgs=0,mgDuelN=0,mgMailN=0,seenIds={},alertSig="";
+var SI={remaining:3,resetAt:0,need:10,max:3},pendingList=[],unreadNotices=0,giftUnread=0,unreadMsgs=0,seenIds={},alertSig="";
 var power={lv:1,exp:0};
 function nowS(){return Date.now()+skew}
 function pad(n){return (n<10?"0":"")+n}
@@ -2942,43 +2930,16 @@ function huntAlert(a){
 /* ───── 턴제 전투 (헌터 등급과 같거나 높은 몬스터) ───── */
 var btlV=null,btlBusy=false,btlActive=false,BTL_INT={atk:"몬스터가 공격을 준비한다.",heavy:"몬스터가 강공을 준비한다! 방어하면 피해를 크게 줄일 수 있다."};
 function btlLogDraw(log){var box=$("btllog");box.innerHTML="";(log||[]).forEach(function(t){var p=document.createElement("p");if(t.indexOf("— ")===0)p.className="rd";p.textContent=t;box.appendChild(p)});box.scrollTop=box.scrollHeight}
-/* ───── 몬스터 속성 상성 (affinity.js): 속성 공격 버튼은 항상, 픽셀 몬스터·이펙트·속성 도감은 마법소녀 테마(이벤트)일 때만 ───── */
-function mglOn(){return document.documentElement.classList.contains("mgl")}      /* magic.js 가 마법소녀 테마를 켜면 <html class="mgl"> */
-(function(){
-  var was=mglOn();if(!window.MutationObserver)return;
-  new MutationObserver(function(){var now=mglOn();if(now===was)return;was=now;
-    if(!now&&bigOpen&&(devApp==="afx"||devApp==="mgs"||devApp==="mgsch"))closeBig();
-    if(!devApp&&$("phscr"))renderDevice();
-    if(btlV&&!$("btl").hidden)btlRender();
-  }).observe(document.documentElement,{attributes:true,attributeFilter:["class"]});
-})();
-var btlAr=null,btlArEl="";
-function btlElemDraw(v){
-  var A=window.AFX,me=$("btlme"),eb=$("btlelem"),ar=$("btlar");
-  if(me){me.innerHTML="";if(A&&v.melem&&A.ELEM[v.melem]){me.style.color=A.ELEM[v.melem].c;me.innerHTML=A.iconImg(v.melem)+A.ELEM[v.melem].name}}
-  if(ar&&A&&(mglOn()||v.variant)){if(!btlAr){btlAr=A.Arena(ar)}ar.hidden=false;if(btlArEl!==v.melem){btlArEl=v.melem;btlAr.setEl(v.melem)}else btlAr.start()}
-  else if(ar)ar.hidden=true;      /* 픽셀 몬스터 화면: 마법소녀 테마(이벤트)일 때 · 변종(도감 10종)과의 전투는 항상 */
-  if(eb){var mgL=window.MG&&mglOn()?MG.elemList(v.wel):[],has=!!v.wel||mgL.length>0,ok=has&&!(v.elemCd>0);eb.disabled=!ok||btlBusy;      /* 마법소녀 이벤트: 요정·마법 의상·룬의 속성 마법도 */
-    eb.title=!has?"속성이 깃든 무기를 착용하면 쓸 수 있습니다":v.elemCd>0?"속성 공격은 "+v.elemCd+"라운드 뒤에 쓸 수 있습니다":mgL.length>1?"속성 마법 고르기 · 약점이면 피해 ×2, 내성이면 ×0.5":"속성으로 공격 · 약점이면 피해 ×2, 내성이면 ×0.5";
-    var e1=v.wel||(mgL[0]&&mgL[0].el)||"",lb=v.elemCd>0?"속성 ("+v.elemCd+")":mgL.length>1?"속성 마법":"속성";eb.innerHTML=(A&&e1?A.iconImg(e1):"")+"<span>"+lb+"</span>"}
-}
-function btlFx(h){
-  if(!h||!btlAr||!window.AFX||$("btlar").hidden)return;
-  if(h.action==="elem"&&h.el){btlAr.cast(AFX.HIT[h.el],h.mul>1?"weak":h.mul<1?"res":"",h.mul>1?"<b>WEAK!</b> ×2 · -"+h.dmg:h.mul<1?"RESIST ×0.5 · -"+h.dmg:"-"+h.dmg)}
-  else if(h.action==="heavy")btlAr.cast("explosions/firework-burst","","강타 -"+h.dmg+(h.crit?" !":""));      /* 강타 스킬: 별빛 폭죽 이펙트 */
-  else btlAr.hurt("-"+h.dmg+(h.crit?" !":""));
-}
 function btlRender(){
   var v=btlV;if(!v)return;
-  $("btltitle").textContent=(v.variant?"변종 ":"")+v.mon+" · "+v.rank+"급 · "+v.round+"라운드";
-  $("btlmn").textContent=(v.variant?"변종 ":"")+v.mon;$("btlmr").textContent=v.rank+"급";
+  $("btltitle").textContent=v.mon+" · "+v.rank+"급 · "+v.round+"라운드";
+  $("btlmn").textContent=v.mon;$("btlmr").textContent=v.rank+"급";
   $("btlmb").style.width=Math.max(0,v.mhp/v.mmax*100)+"%";$("btlmt").textContent="체력 "+v.mhp+" / "+v.mmax;
   $("btlpb").style.width=Math.max(0,v.php/v.pmax*100)+"%";$("btlpt").textContent="체력 "+v.php+" / "+v.pmax+(v.guarded?" · 방어 자세(다음 공격 강화)":"");
   var it=$("btlint");it.textContent=BTL_INT[v.intent]||"";it.className="btl-int"+(v.intent==="heavy"?" heavy":"");
   btlLogDraw(v.log);
   var hv=$("btlheavy");hv.disabled=v.heavyCd>0||btlBusy;hv.textContent=v.heavyCd>0?"강타 ("+v.heavyCd+")":"강타";
-  btlElemDraw(v);
-  Array.prototype.forEach.call($("btlacts").querySelectorAll("button"),function(b){if(b.id!=="btlheavy"&&b.id!=="btlelem")b.disabled=btlBusy});
+  Array.prototype.forEach.call($("btlacts").querySelectorAll("button"),function(b){if(b.id!=="btlheavy")b.disabled=btlBusy});
 }
 function btlOpen(v){
   // 이미 열려 있는 같은 전투에 더 오래된(라운드가 같거나 낮은) 정보가 늦게 도착하면 덮어쓰지 않습니다. 덮어쓰면 한 대 친 뒤 전투가 처음으로 되돌아간 것처럼 보입니다.
@@ -3013,23 +2974,19 @@ function btlEnd(r){
 }
 $("btlacts").addEventListener("click",function(e){
   var b=e.target.closest("button[data-a]");if(!b||btlBusy||!btlActive)return;
-  /* 마법소녀 이벤트: 속성 공격은 쓸 수 있는 속성 마법(요정 기본 · 마법 의상 · 속성 룬 · 무기) 중에서 고름 */
-  if(b.dataset.a==="elem"&&window.MG&&mglOn()&&btlV){MG.elemPick(b,btlV.wel,function(el){if(el===null||btlBusy||!btlActive)return;btlDo("elem",el||undefined)});return}
   btlDo(b.dataset.a);
 });
-function btlDo(act,el){
+function btlDo(act){
   btlBusy=true;btlRender();
-  api("POST","/api/battle/act",el?{action:act,el:el}:{action:act}).then(function(r){
+  api("POST","/api/battle/act",{action:act}).then(function(r){
     if(r._status===401){leaveGame("로그인이 만료되었어요. 다시 로그인해주세요.");return}
-    if(r.afxNew)gwToast("속성 도감 · "+(r.afxNew.newEl?"새 속성 해금! ":"")+r.afxNew.mon+" 기록됨",5000);      /* 마법소녀 이벤트: 스킬을 써 본 몬스터가 도감에 열림 */
     if(r.error){
       btlBusy=false;
       if(r.error==="no_battle"||r.error==="expired"){btlActive=false;$("btl").hidden=true;document.body.style.overflow="";$("mapmsg").textContent="전투가 끝났거나 취소되었습니다.";pollState(false);return}
       if(r.battle){btlV=r.battle}
-      $("mapmsg").textContent=r.error==="heavy_cd"?"강타는 아직 쓸 수 없습니다.":r.error==="no_elem"?(mglOn()?"쓸 수 있는 속성 마법이 없어요. 요정과 계약하거나 마법 의상·속성 룬을 준비해 주세요.":"속성이 깃든 무기를 착용해야 속성 공격을 쓸 수 있습니다."):r.error==="no_rune"?"속성 룬이 모자라요.":r.error==="elem_cd"?"속성 공격은 아직 쓸 수 없습니다.":r.error==="corrupted"?"오염이 폭주해 전투를 이어갈 수 없습니다.":"처리하지 못했습니다. 다시 시도해주세요.";
+      $("mapmsg").textContent=r.error==="heavy_cd"?"강타는 아직 쓸 수 없습니다.":r.error==="corrupted"?"오염이 폭주해 전투를 이어갈 수 없습니다.":"처리하지 못했습니다. 다시 시도해주세요.";
       btlRender();return;
     }
-    if(r.battle&&r.battle.hit)btlFx(r.battle.hit);
     if(r.done){btlEnd(r);return}
     btlBusy=false;btlV=r.battle;btlRender();
   }).catch(function(){btlBusy=false;btlRender()});
@@ -3232,9 +3189,9 @@ var globe=(function(){
   return {set:set,isOn:function(){return on},redraw:function(){if(on&&rm)draw()}};
 })();
 var achNew=0,rescueReq=0,gold=0,devApp=null,inventory=[],invSig="",invNote="";
-var APPS=[["gw","게이트웨이브","i-eye"],["msg","메신저","i-chat"],["com","커뮤니티","i-board"],["ach","업적","i-medal"],["eqp","장비","i-str"],["rai","육성","i-rai"],["pvp","전장","i-pvp"],["sys","시스템 알림","i-bell"],["shop","상점","i-shop"],["hp","던전로그","i-home"],["inv","인벤토리","i-bag"],["att","출석","i-att"],["fort","운세","i-fort"],["cook","요리","i-cook"],["heal","힐링","i-farm"],["exped","원정","i-exp"],["afx","속성 도감","i-afx"],["mgs","마법소녀","i-mgs"],["mgsch","마법 학교","i-mgsch"]];
+var APPS=[["gw","게이트웨이브","i-eye"],["msg","메신저","i-chat"],["com","커뮤니티","i-board"],["ach","업적","i-medal"],["eqp","장비","i-str"],["rai","육성","i-rai"],["pvp","전장","i-pvp"],["sys","시스템 알림","i-bell"],["shop","상점","i-shop"],["hp","던전로그","i-home"],["inv","인벤토리","i-bag"],["att","출석","i-att"],["fort","운세","i-fort"],["cook","요리","i-cook"],["heal","힐링","i-farm"],["exped","원정","i-exp"],["pets","마물 친구","i-pet"]];
 function devClock(){var d=new Date(),c=$("phclk");if(c)c.textContent=pad(d.getHours())+":"+pad(d.getMinutes())}
-function badgeOf(id){return id==="inv"?giftUnread:id==="sys"?unreadNotices:id==="msg"?unreadMsgs+friendReqs+rescueReq:id==="com"?Math.max(0,Math.min(99,cmLatest-cmSeen)):id==="ach"?achNew:id==="att"?(ctState&&ctState.attended===false?1:0):id==="pvp"&&mglOn()?mgDuelN:id==="mgs"&&mglOn()?mgMailN:0}
+function badgeOf(id){return id==="inv"?giftUnread:id==="sys"?unreadNotices:id==="msg"?unreadMsgs+friendReqs+rescueReq:id==="com"?Math.max(0,Math.min(99,cmLatest-cmSeen)):id==="ach"?achNew:id==="att"?(ctState&&ctState.attended===false?1:0):0}
 function loadNotices(){
   var scr=$("phscr");
   api("GET","/api/notices").then(function(r){
@@ -3441,13 +3398,13 @@ function addGoldTag(scr){var p=document.createElement("p");p.id="goldtag";p.clas
 var shopTab="item";      /* 상점 탭: item 일반 물품 · cook 요리 재료 */
 function loadShop(){
   var scr=$("phscr"),tabNow=shopTab;
-  if(tabNow==="rune"&&!mglOn()){shopTab=tabNow="item"}
-  api("GET",tabNow==="cook"?"/api/shop/cook":tabNow==="rune"?"/api/shop/rune":"/api/shop").then(function(r){
+  if(tabNow==="rune"){shopTab=tabNow="item"}
+  api("GET",tabNow==="cook"?"/api/shop/cook":"/api/shop").then(function(r){
     if(devApp!=="shop"||tabNow!==shopTab)return;
     if(r.error||!r.items){appFail(scr,loadShop);return}
     var box;while((box=scr.querySelector(".app-empty,.app-list,.app-note,.shop-tabs")))box.remove();
     var tabs=document.createElement("div");tabs.className="shop-tabs";tabs.setAttribute("role","tablist");
-    [["item","일반 물품"],["cook","요리 재료"]].concat(mglOn()?[["rune","속성 룬"]]:[]).forEach(function(t){      /* 속성 룬: 마법소녀 이벤트 중에만 */var b=document.createElement("button");b.type="button";b.className="shop-tab";b.setAttribute("role","tab");b.setAttribute("aria-selected",t[0]===tabNow?"true":"false");b.textContent=t[1];
+    [["item","일반 물품"],["cook","요리 재료"]].forEach(function(t){var b=document.createElement("button");b.type="button";b.className="shop-tab";b.setAttribute("role","tab");b.setAttribute("aria-selected",t[0]===tabNow?"true":"false");b.textContent=t[1];
       b.addEventListener("click",function(){if(shopTab===t[0])return;shopTab=t[0];loadShop()});tabs.appendChild(b)});
     scr.appendChild(tabs);
     var list=(r.items||[]).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),"ko")});if(r.gold!==undefined){gold=r.gold;setGoldTag()}      // 가나다 순
@@ -3459,7 +3416,6 @@ function loadShop(){
       if(it.desc){var sm=document.createElement("small");sm.textContent=it.desc;li.appendChild(sm)}
       if(it.eff){var sf=document.createElement("small");sf.className="inv-fx";sf.textContent="사용 효과 · "+fxText(it.eff);li.appendChild(sf)}
       if(tabNow==="cook"){var su=document.createElement("small");su.className="shop-uses";su.textContent="보유 "+it.have+(it.uses&&it.uses.length?" · 쓰이는 요리: "+it.uses.join(", "):"");li.appendChild(su)}
-      if(tabNow==="rune"){var sr=document.createElement("small");sr.className="shop-uses";sr.textContent="보유 "+it.have+"개";li.appendChild(sr)}
       var qrow=document.createElement("div");qrow.className="shop-q";
       var qm=document.createElement("button");qm.type="button";qm.className="shop-qb";qm.textContent="−";qm.setAttribute("aria-label",it.name+" 수량 줄이기");
       var qi=document.createElement("input");qi.type="number";qi.className="shop-qi";qi.min="1";qi.max="9999";qi.step="1";qi.value="1";qi.inputMode="numeric";qi.setAttribute("aria-label",it.name+" 구매 수량");
@@ -3479,10 +3435,10 @@ function loadShop(){
       qrow.appendChild(qm);qrow.appendChild(qi);qrow.appendChild(qp);qrow.appendChild(q10);
       b.addEventListener("click",function(){
         var n=qty();sync();b.disabled=true;
-        (tabNow==="cook"?api("POST","/api/shop/cook/buy",{name:it.name,qty:n}):tabNow==="rune"?api("POST","/api/shop/rune/buy",{name:it.name,qty:n}):api("POST","/api/shop/buy",{id:it.id,qty:n})).then(function(x){
+        (tabNow==="cook"?api("POST","/api/shop/cook/buy",{name:it.name,qty:n}):api("POST","/api/shop/buy",{id:it.id,qty:n})).then(function(x){
           b.disabled=false;b.textContent=x.ok?(x.qty>1?x.qty+"개 구매 완료 ✓":"구매 완료 ✓"):x.error==="no_gold"?"골드가 부족합니다":x.error==="max_qty"?(x.room>0?"최대 "+x.room+"개까지 살 수 있습니다":"더 가질 수 없습니다"):x.error==="blocked"?"운영자가 제한함":x.error==="corrupted"?"활동 불가 상태입니다":"구매 실패";
           setTimeout(function(){b.textContent=lbl},1400);
-          if(x.ok){gold=x.gold;setGoldTag();if(x.food!=null)raiFood=x.food;pollState(false);if(tabNow==="cook"||tabNow==="rune")setTimeout(function(){if(devApp==="shop"&&shopTab===tabNow)loadShop()},1500)}
+          if(x.ok){gold=x.gold;setGoldTag();if(x.food!=null)raiFood=x.food;pollState(false);if(tabNow==="cook")setTimeout(function(){if(devApp==="shop"&&shopTab===tabNow)loadShop()},1500)}
         });
       });
       li.appendChild(qrow);li.appendChild(b);ul.appendChild(li);
@@ -3496,7 +3452,6 @@ function renderDevice(){
   if(!devApp){
     var g=document.createElement("div");g.className="apps";
     APPS.forEach(function(a){
-      if((a[0]==="afx"||a[0]==="mgs"||a[0]==="mgsch")&&!mglOn())return;      /* 속성 도감 · 마법소녀: 마법소녀 테마(이벤트)일 때만 */
       var b=document.createElement("button");b.type="button";b.className="app"+(a[0]==="gw"?" gw":"");b.appendChild(svgUse(a[2]));
       var t=document.createElement("span");t.textContent=a[1];b.appendChild(t);
       var bc=badgeOf(a[0]);
@@ -3515,9 +3470,7 @@ function renderDevice(){
   else if(devApp==="rai")loadRaise(scr);
   else if(devApp==="pvp")loadPvp(scr);
   else if(devApp==="pvs")loadPvs(scr);
-  else if(devApp==="afx")loadAffinity(scr);
-  else if(devApp==="mgs"){if(window.MG)MG.mount(scr);else empty("마법소녀 파일(mg.js)을 불러오지 못했어요.")}
-  else if(devApp==="mgsch"){if(window.MG)MG.school(scr);else empty("마법소녀 파일(mg.js)을 불러오지 못했어요.")}
+  else if(devApp==="pets"){if(window.FARM&&FARM.pets)FARM.pets(scr);else empty("농장 파일(farm.js)을 불러오지 못했어요.")}
   else if(devApp==="att")ctAtt(scr);
   else if(devApp==="fort")ctFortune(scr);
   else if(devApp==="cook")ctCook(scr);
@@ -3591,8 +3544,7 @@ function alItem(a,withBtn){
   var li=document.createElement("li");li.className="al"+(a.isNew?" new":"")+(isPinS(a)?" pins":"");li.dataset.r=a.r;
   var r=document.createElement("span");r.className="al-r";r.textContent=a.r;
   var box=document.createElement("div"),t=document.createElement("p"),b=document.createElement("b"),s=document.createElement("p");
-  t.className="al-t";b.textContent=(a.v?"변종 ":"")+a.mon;t.appendChild(b);t.appendChild(document.createTextNode(" 출몰 · "+a.r+"급"));
-  if(a.v){li.classList.add("var");var vb=document.createElement("span");vb.className="al-var";vb.textContent="★ "+(EL_KO[a.v]||"")+" 속성";t.appendChild(vb)}      /* 희귀 변종 */
+  t.className="al-t";b.textContent=a.mon;t.appendChild(b);t.appendChild(document.createTextNode(" 출몰 · "+a.r+"급"));
   if(isPinS(a)){var pb=document.createElement("span");pb.className="al-pin";pb.textContent="고정";t.appendChild(pb)}
   s.className="al-s";s.textContent=alPlace(a)+" · "+a.time+" · 난이도 "+(HUNT_DIFF[a.r]||"");
   box.appendChild(t);box.appendChild(s);li.appendChild(r);li.appendChild(box);
@@ -3604,7 +3556,7 @@ function isPinS(a){return (a.r==="SS"||a.c)&&isActive(a)}
 /* 몬스터 출몰 알림: PC는 칸 높이에 들어가는 만큼(최대 ALERT_MAX), 모바일은 6개.
    목록을 통째로 다시 그리지 않고 바뀐 카드만 넣고 빼서 깜빡임이 없게 합니다. (같은 카드는 그대로 두므로 SS 배지 깜빡임·새 알림 반짝임도 다시 시작되지 않음) */
 var ALERT_MAX=12,alMq=window.matchMedia("(min-width:1100px)");
-function alKey(a){return a.id+":"+(a.done?1:0)+(isPinS(a)?"p":"")+(a.v||"")}
+function alKey(a){return a.id+":"+(a.done?1:0)+(isPinS(a)?"p":"")}
 function renderAlerts(){
   // 토벌 가능한 SS급 출몰 정보는 항상 맨 위에 고정 (그 안에서는 최신순)
   alerts.sort(function(x,y){var px=isPinS(x)?1:0,py=isPinS(y)?1:0;return px!==py?py-px:(y.ts-x.ts)||(y.id-x.id)});
@@ -3656,7 +3608,7 @@ function applyState(st,first){
   var rsg=JSON.stringify(st.rec||null);if(rsg!==recSig){recSig=rsg;curRec=st.rec||null;renderRec()}
   var isg=JSON.stringify(st.inventory||[]);
   if(isg!==invSig){invSig=isg;inventory=st.inventory||[];if(devApp==="inv")renderDevice();else if(devApp==="craft")drawCraft()}
-  SI=st.s;pendingList=st.pending||[];var mu=st.unreadMsgs||0;if(msgInit&&mu>msgSrv&&!(!mmodal.hidden&&mFriend))msgPing();msgInit=true;msgSrv=mu;var su=st.unreadNotices||0;if(sysInit&&su>srvUnread)sysPing();sysInit=true;srvUnread=su;unreadNotices=su;giftUnread=st.giftUnread||0;unreadMsgs=(st.unreadMsgs||0)+(st.mg&&st.mg.letters||0);mgDuelN=st.mg&&st.mg.duel||0;mgMailN=st.mg?(st.mg.mail||0)+(st.mg.ribReq||0):0;if(window.MG)MG.state(st.mg||null,st.now);friendReqs=st.friendReqs||0;cmUpdate(st.board||0);
+  SI=st.s;pendingList=st.pending||[];var mu=st.unreadMsgs||0;if(msgInit&&mu>msgSrv&&!(!mmodal.hidden&&mFriend))msgPing();msgInit=true;msgSrv=mu;var su=st.unreadNotices||0;if(sysInit&&su>srvUnread)sysPing();sysInit=true;srvUnread=su;unreadNotices=su;giftUnread=st.giftUnread||0;unreadMsgs=(st.unreadMsgs||0);friendReqs=st.friendReqs||0;cmUpdate(st.board||0);
   if(st.user&&!privBusy){var pcb=$("gpriv");if(pcb)pcb.checked=!!st.user.private}
   if(st.user){var inqPrev=inqUnread;inqUnread=st.user.inqUnread|0;if(inqUnread>inqPrev&&!first&&qmodal.hidden)gwToast("운영자 메시지가 도착했어요 · 위쪽 '문의'에서 확인해 주세요",6000);isAdminChar=!!st.user.adminChar;updInq();blockedBits=st.user.blocked|0;corruptUntil=st.user.corruptUntil||0;taintedNow=!!st.user.tainted;dyingUntil=st.user.dyingUntil||0;statFx=st.user.fx||null;updFx();updDying()}
   if(!paused||first){
@@ -3952,10 +3904,9 @@ function setPins(a){try{localStorage.setItem(pinKey(),JSON.stringify(a))}catch(e
 function sortedFriends(){var pins=getPins();return mFriends.slice().sort(function(a,b){var pa=pins.indexOf(a.code)>=0?0:1,pb=pins.indexOf(b.code)>=0?0:1;return pa-pb||(a.hn<b.hn?-1:a.hn>b.hn?1:0)})}
 function renderFriends(force){
   var list=sortedFriends(),pins=getPins();
-  var sig=JSON.stringify([list.map(function(f){return [f.code,f.hn,f.rank,f.unread,pins.indexOf(f.code)>=0,!!f.corrupt]}),pCur,window.MG?MG.msgSig():""]);
+  var sig=JSON.stringify([list.map(function(f){return [f.code,f.hn,f.rank,f.unread,pins.indexOf(f.code)>=0,!!f.corrupt]}),pCur]);
   if(!force&&sig===fSig)return;fSig=sig;
   var ul=$("mfl");ul.innerHTML="";
-  if(window.MG&&mglOn()){var fyl=MG.msgRow();if(fyl)ul.appendChild(fyl)}      /* 마법소녀 이벤트: 맨 위에 요정 편지함 */
   if(!list.length){var p=document.createElement("li");p.className="mempty";p.textContent="아직 친구가 없습니다. 오른쪽에서 고유 코드로 요청을 보내 보세요.";ul.appendChild(p);return}
   list.forEach(function(f){
     var li=document.createElement("li"),b=document.createElement("button");b.type="button";
@@ -4126,7 +4077,6 @@ function pBuild(f,d){
     wn.appendChild(wt);wn.appendChild(rb2);warnEl=wn;
   }
   pg.appendChild(im);pg.appendChild(h);if(f.code)pg.appendChild(c);pg.appendChild(bio);pg.appendChild(mb);var hb=document.createElement("button");hb.type="button";hb.className="fp-more";hb.textContent="던전로그 가기";hb.addEventListener("click",function(){openHp((d&&d.hn)||f.hn,hb)});pg.appendChild(hb);if(warnEl)pg.appendChild(warnEl);pg.appendChild(kv);
-  if(d&&d.mg&&window.MG)MG.decorateProfile(pg,d.mg,f);      /* 마법소녀 코스튬 · 팀 */
   return pg;
 }
 function showP(code,dir){
@@ -4261,14 +4211,13 @@ function openChat(f){
 }
 function mTick(){if(mmodal.hidden||document.hidden)return;if(mFriend)pollChat();else loadFriends()}
 function openMs(){
-  if(window.MG)MG.msgReset();
   mopener=document.activeElement;mFriend=null;pCur=null;pCache={};fReqSig="";setFTab(0);$("mlistv").classList.remove("fp-open");$("fp").setAttribute("inert","");
   $("mlistv").hidden=false;$("mchatv").hidden=true;$("maddmsg").textContent="";$("maddc").value="";
   mFriends=[];closeLP(false);renderFriends(true);loadFriends();
   mmodal.hidden=false;document.body.style.overflow="hidden";mmodal.scrollTop=0;$("mclose").focus();
   clearInterval(mTimer);mTimer=setInterval(mTick,3000);
 }
-function closeMs(){if(window.MG)MG.msgReset();mmodal.hidden=true;mFriend=null;clearInterval(mTimer);document.body.style.overflow="";if(mopener&&mopener.focus)mopener.focus()}
+function closeMs(){mmodal.hidden=true;mFriend=null;clearInterval(mTimer);document.body.style.overflow="";if(mopener&&mopener.focus)mopener.focus()}
 $("mclose").addEventListener("click",closeMs);
 mmodal.addEventListener("mousedown",function(e){if(e.target===mmodal)closeMs()});
 document.addEventListener("keydown",function(e){
@@ -5026,7 +4975,6 @@ function loadPvp(scr){
     var ib=pvEl("button",null,"초대");ib.type="submit";fm.appendChild(ib);inv.appendChild(fm);
     var im=pvEl("p","pvp-inm");im.setAttribute("role","status");inv.appendChild(im);
     var il=pvEl("ul","pvp-il");inv.appendChild(il);w.appendChild(inv);
-    if(window.MG&&mglOn())MG.pvpEntry(w,function(){leave();MG.duel(w,main)});      /* 마법소녀 이벤트: 연출 대결 */
     var INV_ERR={no_user:"그런 헌터를 찾을 수 없어요.",ambiguous:"같은 닉네임이 여럿이에요. 코드로 초대해 주세요.",self:"자기 자신은 초대할 수 없어요.",no_stats:"먼저 PVP 스탯을 배분해 주세요.",busy:"이미 전투 중이에요.",
       target_no_stats:"상대가 아직 PVP 스탯을 배분하지 않았어요.",target_recovering:"상대가 PvP 체력을 회복하는 중이에요.",target_busy:"상대가 지금 다른 전투 중이에요.",they_invited:"상대가 이미 나를 초대했어요. 아래에서 수락해 주세요.",
       rate_limited:"잠시 뒤에 다시 해 주세요.",bad_target:"닉네임이나 코드를 입력해 주세요.",gone:"초대가 끝났거나 취소됐어요."};
@@ -5138,7 +5086,6 @@ function loadPvp(scr){
     var head=pvEl("div","pvb-h");
     function side(S,idx){
       var d=pvEl("div","pvb-s"+(idx===me?" me":""));
-      if(window.MG)MG.pvpSide(d,S);      /* 마법소녀 코스튬 (이벤트 중에만) */
       d.appendChild(pvEl("b",null,S.name+(idx===me?" (나)":"")));
       d.appendChild(pvEl("small",null,"체 "+S.stats[0]+" 근 "+S.stats[1]+" 민 "+S.stats[2]+" 운 "+S.stats[3]+" 오 "+S.stats[4]));
       d.appendChild(pvEl("small",null,S.comp?(S.comp.nick||S.comp.name)+" · "+S.comp.fx:"동행 몬스터 없음"));
@@ -5381,7 +5328,6 @@ function raiShow(wrap){
   wrap.className="rai-w"+(raiView==="detail"?" rai-d":raiView==="craft"?" rai-d rai-c":"");
   var sq=document.createElement("div");sq.className="rai-sq";
   if(raiView==="craft"){raiCraft(wrap,pt);return}
-  if(raiView==="mgf"&&window.MG){MG.pets(wrap,function(){raiView="list";raiShow(wrap)});return}      /* 마법소녀 이벤트: 마물 친구 */
   if(raiView==="detail"){
     raiCm=cur.cm;wrap.appendChild(sq);raiCanvas(sq,"scene");
     var info=document.createElement("div");info.className="rai-i";
@@ -5447,7 +5393,6 @@ function raiShow(wrap){
   wrap.appendChild(ul);wrap.appendChild(sq);raiCanvas(sq,"cmp");
   var fl=document.createElement("li");var fb=document.createElement("button");fb.type="button";fb.className="rai-mk";fb.textContent="먹이 만들기 · 보유 "+raiFood;
   fb.addEventListener("click",function(){raiView="craft";raiPick={};raiNote="";raiShow(wrap)});fl.appendChild(fb);ul.appendChild(fl);
-  if(window.MG&&mglOn()){var mgl=MG.raiRow(function(){raiView="mgf";raiShow(wrap)});if(mgl)ul.appendChild(mgl)}
   var GO="SABCDE",ord=mons.map(function(m,i){return{m:m,i:i}});      /* 동행 몬스터를 맨 위에, 나머지는 등급(S→E) 순서로, 같은 등급은 원래 순서대로 */
   ord.sort(function(x,y){var cx=x.m.id===raiComp?0:1,cy=y.m.id===raiComp?0:1;if(cx!==cy)return cx-cy;var gx=GO.indexOf(x.m.grade),gy=GO.indexOf(y.m.grade);if(gx<0)gx=99;if(gy<0)gy=99;return gx-gy||x.i-y.i});
   ord.map(function(o){return o.m}).forEach(function(m){
@@ -5522,10 +5467,9 @@ function loadRaise(scr){
 }
 
 /* ───── 큰 팝업으로 여는 앱 (상점·장비·육성·전장 등) ───── */
-var BIG={shop:1,afx:1,mgs:1,mgsch:1,att:1,fort:1,cook:1,fish:1,heal:1,exped:1,eqp:1,rai:1,pvp:1,pvs:1,dex:1,wkr:1,hof:1,wnt:1},bigOpen=false;
+var BIG={shop:1,pets:1,att:1,fort:1,cook:1,fish:1,heal:1,exped:1,eqp:1,rai:1,pvp:1,pvs:1,dex:1,wkr:1,hof:1,wnt:1},bigOpen=false;
 function openBig(id){
   if(bigOpen)return;
-  if((id==="afx"||id==="mgs"||id==="mgsch")&&!mglOn())return;
   var home=$("phscr"),body=$("bigbody");if(!home||!body)return;
   $("bigapp").classList.toggle("rai",id==="rai");$("bigapp").dataset.app=id;raiView="list";
   bigOpen=true;home.id="phscr_home";body.id="phscr";$("bigapp").hidden=false;document.body.style.overflow="hidden";
@@ -5534,7 +5478,6 @@ function openBig(id){
 }
 function closeBig(){
   if(!bigOpen)return;
-  if(window.MG)MG.stop();
   bigOpen=false;$("bigapp").hidden=true;$("bigapp").classList.remove("rai","det");document.body.style.overflow="";
   var b=$("phscr");b.id="bigbody";b.innerHTML="";$("phscr_home").id="phscr";
   var wasPvs=devApp==="pvs";devApp=null;renderDevice();
@@ -5580,17 +5523,6 @@ var stIdx=0;
   sl.addEventListener("pointerup",end);sl.addEventListener("pointercancel",end);
   window.stReset=function(){go(0,false);set(0)};
 })();
-/* 기기 앱 '속성 도감' (몬스터 속성 상성): 그림은 affinity.js 가 그립니다 */
-function loadAffinity(scr){
-  var w=document.createElement("div");w.className="afx-w";scr.appendChild(w);
-  var ld=document.createElement("p");ld.className="app-empty";ld.textContent="불러오는 중…";w.appendChild(ld);
-  api("GET","/api/affinity").then(function(r){
-    if(!w.isConnected||devApp!=="afx")return;
-    if(!window.AFX){ld.textContent="속성 도감 파일(affinity.js)을 불러오지 못했어요.";return}
-    if(!r||r._status!==200||!r.monsters){ld.textContent="정보를 불러오지 못했어요.";return}
-    AFX.mountDex(w,r);
-  });
-}
 /* PVP 스탯 페이지: 저장된 오각형만 보여 주고, [배분하기] 로 팝업을 열어 배분·수정합니다. 넘어올 때·팝업을 닫을 때마다 새로 불러옴 */
 var pvsPnSeq=0;
 function pvsPanel(){
@@ -6021,8 +5953,6 @@ $("hpmodal").addEventListener("keydown",function(e){if(e.key==="Escape"){e.stopP
 
 /* ───── 장비 (탑 재료로 조합) ───── */
 var eqNote="",eqData=null;
-var EL_KO={fire:"화염",ice:"빙결",water:"물",lightning:"번개",earth:"대지",poison:"독",blast:"폭발",holy:"신성",arcane:"비전",shadow:"어둠"};
-function eqElTxt(d){return d.el&&EL_KO[d.el]?" · "+EL_KO[d.el]+" 속성":""}      /* 속성 무기 표시 (턴제 전투의 [속성 공격]) */
 function eqFx(d){return d.stat+" +"+d.val+(d.unit||"")}
 function loadEquip(){
   var scr=$("phscr");
@@ -6053,7 +5983,7 @@ function drawEquip(){
   if(!r.mine.length){var li0=document.createElement("li");li0.textContent="아직 가진 장비가 없습니다. 아래에서 조합하세요.";ul.appendChild(li0)}
   r.mine.forEach(function(m){
     var li=document.createElement("li");li.className="qst-li"+(m.broken?" done":"");
-    var t=document.createElement("div");t.className="qst-t";t.textContent="["+m.grade+"] "+(m.plus?"+"+m.plus+" ":"")+m.name+eqElTxt(m)+(m.equipped?" · 착용 중":"")+(m.broken?" · 파손":"");
+    var t=document.createElement("div");t.className="qst-t";t.textContent="["+m.grade+"] "+(m.plus?"+"+m.plus+" ":"")+m.name+(m.equipped?" · 착용 중":"")+(m.broken?" · 파손":"");
     var d=document.createElement("small");d.textContent=m.slotKo+" · "+eqFx(m)+" · 내구도 "+m.dur+"/"+m.maxDur;
     var bar=document.createElement("div");bar.className="qst-bar";var fi=document.createElement("i");fi.style.width=Math.max(0,Math.round(m.dur/m.maxDur*100))+"%";bar.appendChild(fi);
     var row=document.createElement("div");row.className="rum-v";
@@ -6073,7 +6003,7 @@ function drawEquip(){
   var ul2=document.createElement("ul");ul2.className="app-list";
   r.defs.forEach(function(e){
     var li=document.createElement("li");li.className="qst-li";
-    var t=document.createElement("div");t.className="qst-t";t.textContent="["+e.grade+"] "+e.name+eqElTxt(e);
+    var t=document.createElement("div");t.className="qst-t";t.textContent="["+e.grade+"] "+e.name;
     var d=document.createElement("small");d.textContent=e.slotKo+" · "+eqFx(e)+" · 내구도 "+e.maxDur+" · 수리 "+e.repair+" G · "+e.desc;
     var ok=true,m=document.createElement("small");m.textContent="재료 · "+e.mats.map(function(x){if(x.have<x.qty)ok=false;return x.item+" "+x.have+"/"+x.qty}).join(", ");
     var row=document.createElement("div");row.className="rum-v";var bt=document.createElement("button");bt.type="button";bt.className="ach-btn";bt.textContent="조합";bt.disabled=!ok;
@@ -6152,7 +6082,7 @@ $("gtexback").addEventListener("click",function(){
 });
 
 /* ═════════════ 상시 컨텐츠 12종 (서버: api/_content.js) ═════════════
-   출석 · 운세 · 시간대 · 칭호 · 변종 · 장비 강화 · 무한 심층 · 요리 · 낚시 · 원정 · PVP 리그 */
+   출석 · 운세 · 시간대 · 칭호 · 장비 강화 · 무한 심층 · 요리 · 낚시 · 원정 · PVP 리그 */
 var ctState=null,ctAttended=false,ctBuffT=0;
 var CT_TIER_C={c:"#e6dce0",r:"#6ab8ff",e:"#c39bff",l:"#f0c75e"};
 function ctLeft(ms){ms=Math.max(0,ms);var m=Math.ceil(ms/60000);return m>=2880?Math.floor(m/1440)+"일 "+Math.floor(m%1440/60)+"시간":m>=60?Math.floor(m/60)+"시간 "+(m%60)+"분":m+"분"}
@@ -6286,7 +6216,7 @@ function ctFortune(scr){
       var big=ctBtn(w,"부적 뽑기",false,function(){api("POST","/api/fortune",{}).then(function(x){if(x&&x.today){draw(x);pollState(false)}else{big.disabled=false}})},"ct-big");return;
     }
     var card=pvEl("div","ct-fort ct-f-"+f.kind);card.appendChild(pvEl("b",null,f.ko));card.appendChild(pvEl("p",null,"“"+f.line+"”"));card.appendChild(pvEl("small",null,f.txt));w.appendChild(card);
-    ctNote(w,"추천 지역 · "+f.rname+" (여기서 토벌하면 보너스) · 행운의 속성 · "+(EL_KO[f.el]||f.el));
+    ctNote(w,"추천 지역 · "+f.rname+" (여기서 토벌하면 보너스)");
   }
   api("GET","/api/fortune").then(function(r){if(w.isConnected)draw(r||{})});
 }
@@ -6354,15 +6284,15 @@ function ctCook(scr){
     var st=S.steps[S.i],bar=pvEl("div","ct-fbar ck-bar"),zone=pvEl("i","ct-fz"),mk=pvEl("b","ct-fm");bar.appendChild(zone);bar.appendChild(mk);p.appendChild(bar);
     zone.style.left=(S.cur.w0*100)+"%";zone.style.width=(S.cur.win*100)+"%";
     msg.textContent=(S.i+1)+"단계 · "+st.name+" — 눈금이 초록 칸에 왔을 때 '"+st.btn+"'";
-    var t0=Date.now()-(S.cur.t0||0),busy=false;
-    function anim(){if(!p.isConnected){cancelAnimationFrame(ckRaf);return}var t=Date.now()-t0,ph=((t%S.cur.period)+S.cur.period)%S.cur.period/S.cur.period;mk.style.left=((ph<0.5?ph*2:2-ph*2)*100)+"%";ckRaf=requestAnimationFrame(anim)}
+    var t0=Date.now()-(S.cur.t0||0),busy=false,seen=-1;
+    function anim(){if(!p.isConnected){cancelAnimationFrame(ckRaf);return}var t=Date.now()-t0;seen=t;var ph=((t%S.cur.period)+S.cur.period)%S.cur.period/S.cur.period;mk.style.left=((ph<0.5?ph*2:2-ph*2)*100)+"%";ckRaf=requestAnimationFrame(anim)}
     anim();
     var row=pvEl("div","rum-v");p.appendChild(row);
     var go=ctBtn(row,st.btn,false,function(){press()},"ach-btn ck-go");
     ctBtn(row,"그만두기",false,function(){cancelAnimationFrame(ckRaf);api("POST","/api/cook/quit",{}).then(function(x){note=x.ok&&x.result?"요리를 멈췄어요 → "+x.result.item+" 완성":"";load()})},"ach-btn ck-quick");
     ckKey=function(e){if(e.code==="Space"&&p.isConnected&&!busy){e.preventDefault();press()}};document.addEventListener("keydown",ckKey);
     function press(){
-      if(busy)return;busy=true;go.disabled=true;var el=Date.now()-t0;cancelAnimationFrame(ckRaf);
+      if(busy)return;busy=true;go.disabled=true;var el=seen>=0?seen:Date.now()-t0;cancelAnimationFrame(ckRaf);      /* 화면에 보이던 눈금 위치로 판정 */
       api("POST","/api/cook/step",{t:el}).then(function(x){
         if(!x.ok){msg.textContent="처리하지 못했어요.";setTimeout(load,900);return}
         bar.classList.add(x.hit?"hit":"miss");msg.textContent=x.hit?"✓ "+x.step+" 성공!":"✗ "+x.step+" — 아쉬워요";
@@ -6419,17 +6349,17 @@ function ctFish(scr){
       var pond=pvEl("div","ct-pond");var bob=pvEl("i","ct-bob");pond.appendChild(bob);var bar=pvEl("div","ct-fbar");var zone=pvEl("i","ct-fz"),mk=pvEl("b","ct-fm");bar.appendChild(zone);bar.appendChild(mk);bar.hidden=true;pond.appendChild(bar);
       var msg=pvEl("p","ct-fmsg","찌를 던져 보세요.");pond.appendChild(msg);w.appendChild(pond);
       var row=pvEl("div","rum-v");var go=ctBtn(row,"던지기",!r.unlimited&&r.left<=0,function(){cast()},"ach-btn ct-cast");var reel=ctBtn(row,"당기기!",true,function(){pull()},"ach-btn ct-reel");w.appendChild(row);
-      var c=null,biteAt=0,lateT=0;
+      var c=null,biteAt=0,lateT=0,seenT=-1;      /* seenT: 화면에 마지막으로 그린 눈금의 시각 — 당기면 '보던 그 위치'로 판정 */
       function cast(){fishBusy=true;api("POST","/api/fish/cast",{}).then(function(x){
         if(!x.ok){fishBusy=false;note=x.error==="no_casts"?"오늘 낚시 횟수를 다 썼어요":x.error==="not_here"?"물가가 아니에요":x.error==="too_fast"||x.error==="rate_limited"?"조금만 천천히 던져 주세요":"던지지 못했어요";load();return}
         c=x;biteAt=Date.now()+x.biteIn;reel.disabled=false;msg.textContent="찌가 물 위에 떠 있어요…";bob.className="ct-bob wait";bar.hidden=true;
         zone.style.left=(x.w0*100)+"%";zone.style.width=((x.w1-x.w0)*100)+"%";
         setTimeout(function(){if(!c)return;bob.className="ct-bob bite";msg.textContent="입질! 눈금이 초록 칸에 있을 때 당기세요!";bar.hidden=false;anim();lateT=setTimeout(function(){if(c)pull()},6000)},x.biteIn);
       })}
-      function anim(){if(!c||!w.isConnected)return;var t=Date.now()-biteAt,ph=((t%c.period)+c.period)%c.period/c.period,p=ph<0.5?ph*2:2-ph*2;mk.style.left=(p*100)+"%";ctFishT=requestAnimationFrame(anim)}
-      function pull(){if(!c)return;var el=Date.now()-biteAt;clearTimeout(lateT);var cc=c;c=null;reel.disabled=true;cancelAnimationFrame(ctFishT);
+      function anim(){if(!c||!w.isConnected)return;var t=Date.now()-biteAt;seenT=t;var ph=((t%c.period)+c.period)%c.period/c.period,p=ph<0.5?ph*2:2-ph*2;mk.style.left=(p*100)+"%";ctFishT=requestAnimationFrame(anim)}
+      function pull(){if(!c)return;var el=seenT>=0?seenT:Date.now()-biteAt;seenT=-1;clearTimeout(lateT);var cc=c;c=null;reel.disabled=true;cancelAnimationFrame(ctFishT);
         api("POST","/api/fish/reel",{t:el}).then(function(x){
-          note=x.caught?x.fish+" ("+TIER_KO[x.tier]+") "+x.cm+"cm"+(x.record?" · 최고 기록!":"")+" · +"+x.gold+" G":x.why==="early"?"너무 빨리 당겨서 놓쳤어요":x.why==="late"?"너무 늦었어요, 물고기가 도망갔어요":x.why==="miss"?"놓쳤어요! "+(x.fish?"("+x.fish+")":""):"놓쳤어요";
+          note=x.caught?x.fish+" ("+TIER_KO[x.tier]+") "+x.cm+"cm"+(x.record?" · 최고 기록!":"")+" · +"+x.gold+" G":x.why==="early"?"너무 빨리 당겨서 놓쳤어요":x.why==="late"?"너무 늦었어요, 물고기가 도망갔어요":x.why==="miss"?"놓쳤어요! 눈금이 초록 칸 밖이었어요"+(x.fish?" ("+x.fish+")":""):"놓쳤어요";
           fishBusy=false;if(x.caught)pollState(false);load();
         })}
     }
@@ -7091,12 +7021,6 @@ function leaveGame(note){
 }
 $("logout").addEventListener("click",function(){api("POST","/api/logout",{}).then(function(){leaveGame();if(window.stReset)stReset();var pb=$("gpvsfig");if(pb)pb.textContent=""})});
 $("pausebtn").addEventListener("click",function(){paused=!paused;this.textContent=paused?"알림 재개":"알림 멈춤";this.setAttribute("aria-pressed",paused?"true":"false");if(!paused)pollState()});
-function oathGate(me,tries){
-  tries=tries||0;
-  if(!window.MG){if(tries<40){setTimeout(function(){oathGate(me,tries+1)},100);return}enterGame(me);return}      /* mg.js 를 아직 못 불러왔으면 잠깐 기다림 */
-  if(typeof closeL==="function")try{closeL()}catch(e){}
-  MG.oath(me.oath,function(){enterGame(me)});
-}
 function startSession(tries){
   tries=tries||0;
   return loadWorld().then(function(){return api("GET","/api/me")}).then(function(r){
@@ -7106,7 +7030,6 @@ function startSession(tries){
       return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return startSession(tries+1)});
     }
     if(r._status===200&&r.user){var h2=$("hmsg");if(h2&&/서버에 연결하는 중/.test(h2.textContent))h2.textContent="";
-      if(r.oath){oathGate(r);return r}      /* 마법소녀 이벤트 시작 뒤 첫 입장: 맹세 주문을 직접 적고 변신해야 들어감 (mg.js) */
       enterGame(r)}
     else if(r._status===0||r._status>=500){var h3=$("hmsg");if(h3&&r._status!==503){h3.textContent="서버가 응답하지 않습니다. 잠시 후 새로고침(F5) 해주세요.";h3.className="hmsg"}}
     return r;
